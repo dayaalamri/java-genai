@@ -18,11 +18,15 @@
 
 package com.google.genai.types;
 
+import static com.google.common.collect.ImmutableList.toImmutableList;
+
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.google.auto.value.AutoValue;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.genai.JsonSerializable;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -35,6 +39,7 @@ public abstract class LiveSendToolResponseParameters extends JsonSerializable {
   public abstract Optional<List<FunctionResponse>> functionResponses();
 
   /** Instantiates a builder for LiveSendToolResponseParameters. */
+  @ExcludeFromGeneratedCoverageReport
   public static Builder builder() {
     return new AutoValue_LiveSendToolResponseParameters.Builder();
   }
@@ -53,13 +58,52 @@ public abstract class LiveSendToolResponseParameters extends JsonSerializable {
       return new AutoValue_LiveSendToolResponseParameters.Builder();
     }
 
+    /**
+     * Setter for functionResponses.
+     *
+     * <p>functionResponses: Tool responses to send to the session.
+     */
     @JsonProperty("functionResponses")
     public abstract Builder functionResponses(List<FunctionResponse> functionResponses);
+
+    /**
+     * Setter for functionResponses.
+     *
+     * <p>functionResponses: Tool responses to send to the session.
+     */
+    @CanIgnoreReturnValue
+    public Builder functionResponses(FunctionResponse... functionResponses) {
+      return functionResponses(Arrays.asList(functionResponses));
+    }
+
+    /**
+     * Setter for functionResponses builder.
+     *
+     * <p>functionResponses: Tool responses to send to the session.
+     */
+    @CanIgnoreReturnValue
+    public Builder functionResponses(FunctionResponse.Builder... functionResponsesBuilders) {
+      return functionResponses(
+          Arrays.asList(functionResponsesBuilders).stream()
+              .map(FunctionResponse.Builder::build)
+              .collect(toImmutableList()));
+    }
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder functionResponses(Optional<List<FunctionResponse>> functionResponses);
+
+    /** Clears the value of functionResponses field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearFunctionResponses() {
+      return functionResponses(Optional.empty());
+    }
 
     public abstract LiveSendToolResponseParameters build();
   }
 
   /** Deserializes a JSON string to a LiveSendToolResponseParameters object. */
+  @ExcludeFromGeneratedCoverageReport
   public static LiveSendToolResponseParameters fromJson(String jsonString) {
     return JsonSerializable.fromJsonString(jsonString, LiveSendToolResponseParameters.class);
   }

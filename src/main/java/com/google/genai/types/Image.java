@@ -22,7 +22,13 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.google.auto.value.AutoValue;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.genai.JsonSerializable;
+import com.google.genai.errors.GenAiIOException;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.util.Optional;
 
 /** An image. */
@@ -48,6 +54,7 @@ public abstract class Image extends JsonSerializable {
   public abstract Optional<String> mimeType();
 
   /** Instantiates a builder for Image. */
+  @ExcludeFromGeneratedCoverageReport
   public static Builder builder() {
     return new AutoValue_Image.Builder();
   }
@@ -64,20 +71,97 @@ public abstract class Image extends JsonSerializable {
       return new AutoValue_Image.Builder();
     }
 
+    /**
+     * Setter for gcsUri.
+     *
+     * <p>gcsUri: The Cloud Storage URI of the image. ``Image`` can contain a value for this field
+     * or the ``image_bytes`` field but not both.
+     */
     @JsonProperty("gcsUri")
     public abstract Builder gcsUri(String gcsUri);
 
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder gcsUri(Optional<String> gcsUri);
+
+    /** Clears the value of gcsUri field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearGcsUri() {
+      return gcsUri(Optional.empty());
+    }
+
+    /**
+     * Setter for imageBytes.
+     *
+     * <p>imageBytes: The image bytes data. ``Image`` can contain a value for this field or the
+     * ``gcs_uri`` field but not both.
+     */
     @JsonProperty("imageBytes")
     public abstract Builder imageBytes(byte[] imageBytes);
 
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder imageBytes(Optional<byte[]> imageBytes);
+
+    /** Clears the value of imageBytes field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearImageBytes() {
+      return imageBytes(Optional.empty());
+    }
+
+    /**
+     * Setter for mimeType.
+     *
+     * <p>mimeType: The MIME type of the image.
+     */
     @JsonProperty("mimeType")
     public abstract Builder mimeType(String mimeType);
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder mimeType(Optional<String> mimeType);
+
+    /** Clears the value of mimeType field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearMimeType() {
+      return mimeType(Optional.empty());
+    }
 
     public abstract Image build();
   }
 
   /** Deserializes a JSON string to a Image object. */
+  @ExcludeFromGeneratedCoverageReport
   public static Image fromJson(String jsonString) {
     return JsonSerializable.fromJsonString(jsonString, Image.class);
+  }
+
+  /**
+   * Creates an Image object from a local file.
+   *
+   * <p>If mimeType is not specified, it will be inferred from the file extension.
+   */
+  public static Image fromFile(String location) {
+    try {
+      String mimeType = Files.probeContentType(Paths.get(location));
+      return Image.fromFile(location, mimeType);
+    } catch (IOException e) {
+      return Image.fromFile(location, null);
+    }
+  }
+
+  /** Creates an Image object from a local file and mime type. */
+  public static Image fromFile(String location, String mimeType) {
+    try {
+      File imagefile = new File(location);
+      byte[] imageBytes = Files.readAllBytes(imagefile.toPath());
+      Image.Builder builder = builder().imageBytes(imageBytes);
+      if (mimeType != null) {
+        builder = builder.mimeType(mimeType);
+      }
+      return builder.build();
+    } catch (IOException e) {
+      throw new GenAiIOException(String.format("Failed to read image file: %s", location), e);
+    }
   }
 }

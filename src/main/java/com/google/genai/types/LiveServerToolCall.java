@@ -18,11 +18,15 @@
 
 package com.google.genai.types;
 
+import static com.google.common.collect.ImmutableList.toImmutableList;
+
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.google.auto.value.AutoValue;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.genai.JsonSerializable;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -38,6 +42,7 @@ public abstract class LiveServerToolCall extends JsonSerializable {
   public abstract Optional<List<FunctionCall>> functionCalls();
 
   /** Instantiates a builder for LiveServerToolCall. */
+  @ExcludeFromGeneratedCoverageReport
   public static Builder builder() {
     return new AutoValue_LiveServerToolCall.Builder();
   }
@@ -54,13 +59,52 @@ public abstract class LiveServerToolCall extends JsonSerializable {
       return new AutoValue_LiveServerToolCall.Builder();
     }
 
+    /**
+     * Setter for functionCalls.
+     *
+     * <p>functionCalls: The function call to be executed.
+     */
     @JsonProperty("functionCalls")
     public abstract Builder functionCalls(List<FunctionCall> functionCalls);
+
+    /**
+     * Setter for functionCalls.
+     *
+     * <p>functionCalls: The function call to be executed.
+     */
+    @CanIgnoreReturnValue
+    public Builder functionCalls(FunctionCall... functionCalls) {
+      return functionCalls(Arrays.asList(functionCalls));
+    }
+
+    /**
+     * Setter for functionCalls builder.
+     *
+     * <p>functionCalls: The function call to be executed.
+     */
+    @CanIgnoreReturnValue
+    public Builder functionCalls(FunctionCall.Builder... functionCallsBuilders) {
+      return functionCalls(
+          Arrays.asList(functionCallsBuilders).stream()
+              .map(FunctionCall.Builder::build)
+              .collect(toImmutableList()));
+    }
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder functionCalls(Optional<List<FunctionCall>> functionCalls);
+
+    /** Clears the value of functionCalls field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearFunctionCalls() {
+      return functionCalls(Optional.empty());
+    }
 
     public abstract LiveServerToolCall build();
   }
 
   /** Deserializes a JSON string to a LiveServerToolCall object. */
+  @ExcludeFromGeneratedCoverageReport
   public static LiveServerToolCall fromJson(String jsonString) {
     return JsonSerializable.fromJsonString(jsonString, LiveServerToolCall.class);
   }

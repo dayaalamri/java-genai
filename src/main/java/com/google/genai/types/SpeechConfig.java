@@ -22,18 +22,31 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.google.auto.value.AutoValue;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.genai.JsonSerializable;
 import java.util.Optional;
 
-/** The speech generation configuration. */
+/** Config for speech generation and transcription. */
 @AutoValue
 @JsonDeserialize(builder = SpeechConfig.Builder.class)
 public abstract class SpeechConfig extends JsonSerializable {
-  /** The configuration for the speaker to use. */
+  /** The configuration in case of single-voice output. */
   @JsonProperty("voiceConfig")
   public abstract Optional<VoiceConfig> voiceConfig();
 
+  /** Optional. The language code (ISO 639-1) for the speech synthesis. */
+  @JsonProperty("languageCode")
+  public abstract Optional<String> languageCode();
+
+  /**
+   * The configuration for a multi-speaker text-to-speech request. This field is mutually exclusive
+   * with `voice_config`.
+   */
+  @JsonProperty("multiSpeakerVoiceConfig")
+  public abstract Optional<MultiSpeakerVoiceConfig> multiSpeakerVoiceConfig();
+
   /** Instantiates a builder for SpeechConfig. */
+  @ExcludeFromGeneratedCoverageReport
   public static Builder builder() {
     return new AutoValue_SpeechConfig.Builder();
   }
@@ -50,13 +63,90 @@ public abstract class SpeechConfig extends JsonSerializable {
       return new AutoValue_SpeechConfig.Builder();
     }
 
+    /**
+     * Setter for voiceConfig.
+     *
+     * <p>voiceConfig: The configuration in case of single-voice output.
+     */
     @JsonProperty("voiceConfig")
     public abstract Builder voiceConfig(VoiceConfig voiceConfig);
+
+    /**
+     * Setter for voiceConfig builder.
+     *
+     * <p>voiceConfig: The configuration in case of single-voice output.
+     */
+    @CanIgnoreReturnValue
+    public Builder voiceConfig(VoiceConfig.Builder voiceConfigBuilder) {
+      return voiceConfig(voiceConfigBuilder.build());
+    }
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder voiceConfig(Optional<VoiceConfig> voiceConfig);
+
+    /** Clears the value of voiceConfig field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearVoiceConfig() {
+      return voiceConfig(Optional.empty());
+    }
+
+    /**
+     * Setter for languageCode.
+     *
+     * <p>languageCode: Optional. The language code (ISO 639-1) for the speech synthesis.
+     */
+    @JsonProperty("languageCode")
+    public abstract Builder languageCode(String languageCode);
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder languageCode(Optional<String> languageCode);
+
+    /** Clears the value of languageCode field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearLanguageCode() {
+      return languageCode(Optional.empty());
+    }
+
+    /**
+     * Setter for multiSpeakerVoiceConfig.
+     *
+     * <p>multiSpeakerVoiceConfig: The configuration for a multi-speaker text-to-speech request.
+     * This field is mutually exclusive with `voice_config`.
+     */
+    @JsonProperty("multiSpeakerVoiceConfig")
+    public abstract Builder multiSpeakerVoiceConfig(
+        MultiSpeakerVoiceConfig multiSpeakerVoiceConfig);
+
+    /**
+     * Setter for multiSpeakerVoiceConfig builder.
+     *
+     * <p>multiSpeakerVoiceConfig: The configuration for a multi-speaker text-to-speech request.
+     * This field is mutually exclusive with `voice_config`.
+     */
+    @CanIgnoreReturnValue
+    public Builder multiSpeakerVoiceConfig(
+        MultiSpeakerVoiceConfig.Builder multiSpeakerVoiceConfigBuilder) {
+      return multiSpeakerVoiceConfig(multiSpeakerVoiceConfigBuilder.build());
+    }
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder multiSpeakerVoiceConfig(
+        Optional<MultiSpeakerVoiceConfig> multiSpeakerVoiceConfig);
+
+    /** Clears the value of multiSpeakerVoiceConfig field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearMultiSpeakerVoiceConfig() {
+      return multiSpeakerVoiceConfig(Optional.empty());
+    }
 
     public abstract SpeechConfig build();
   }
 
   /** Deserializes a JSON string to a SpeechConfig object. */
+  @ExcludeFromGeneratedCoverageReport
   public static SpeechConfig fromJson(String jsonString) {
     return JsonSerializable.fromJsonString(jsonString, SpeechConfig.class);
   }

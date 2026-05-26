@@ -26,7 +26,9 @@
  *
  * <p>export GOOGLE_CLOUD_LOCATION=YOUR_LOCATION
  *
- * <p>1b. If you are using Gemini Developer AI, set an API key environment variable. You can find a
+ * <p>export GOOGLE_GENAI_USE_VERTEXAI=true
+ *
+ * <p>1b. If you are using Gemini Developer API, set an API key environment variable. You can find a
  * list of available API keys here: https://aistudio.google.com/app/apikey
  *
  * <p>export GOOGLE_API_KEY=YOUR_API_KEY
@@ -34,33 +36,59 @@
  * <p>2. Compile the java package and run the sample code.
  *
  * <p>mvn clean compile exec:java -Dexec.mainClass="com.google.genai.examples.GenerateContentStream"
+ * -Dexec.args="YOUR_MODEL_ID"
  */
 package com.google.genai.examples;
 
 import com.google.genai.Client;
 import com.google.genai.ResponseStream;
 import com.google.genai.types.GenerateContentResponse;
-import java.io.IOException;
-import org.apache.http.HttpException;
 
 /** An example of using the Unified GenAI Java SDK to generate stream of content. */
-public class GenerateContentStream {
-  public static void main(String[] args) throws IOException, HttpException {
-    // Instantiate the client using Vertex API. The client gets the project and location from the
-    // environment variables `GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_LOCATION`.
-    Client client = Client.builder().vertexAI(true).build();
+public final class GenerateContentStream {
+  public static void main(String[] args) {
+    final String modelId;
+    if (args.length != 0) {
+      modelId = args[0];
+    } else {
+      modelId = Constants.GEMINI_MODEL_NAME;
+    }
+
+    // Instantiate the client. The client by default uses the Gemini Developer API. It gets the API
+    // key from the environment variable `GOOGLE_API_KEY`. Vertex AI API can be used by setting the
+    // environment variables `GOOGLE_CLOUD_LOCATION` and `GOOGLE_CLOUD_PROJECT`, as well as setting
+    // `GOOGLE_GENAI_USE_VERTEXAI` to "true".
+    //
+    // Note: Some services are only available in a specific API backend (Gemini or Vertex), you will
+    // get a `UnsupportedOperationException` if you try to use a service that is not available in
+    // the backend you are using.
+    Client client = new Client();
+
+    if (client.vertexAI()) {
+      System.out.println("Using Vertex AI");
+    } else {
+      System.out.println("Using Gemini Developer API");
+    }
 
     ResponseStream<GenerateContentResponse> responseStream =
-        client.models.generateContentStream(
-            "gemini-2.0-flash-001", "Tell me a story in 300 words.", null);
+        client.models.generateContentStream(modelId, "Tell me a story in 300 words.", null);
 
     System.out.println("Streaming response: ");
     for (GenerateContentResponse res : responseStream) {
+      // Gets the text string from the response by the quick accessor method `text()`.
       System.out.print(res.text());
+
+      // Gets the http headers from the response.
+      res.sdkHttpResponse()
+          .ifPresent(
+              httpResponse ->
+                  System.out.println("Response headers: " + httpResponse.headers().orElse(null)));
     }
 
     // To save resources and avoid connection leaks, it is recommended to close the response
     // stream after consumption (or using try block to get the response stream).
     responseStream.close();
   }
+
+  private GenerateContentStream() {}
 }

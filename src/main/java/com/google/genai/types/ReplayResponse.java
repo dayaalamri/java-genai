@@ -22,7 +22,9 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.google.auto.value.AutoValue;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.genai.JsonSerializable;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -32,7 +34,7 @@ import java.util.Optional;
 @JsonDeserialize(builder = ReplayResponse.Builder.class)
 public abstract class ReplayResponse extends JsonSerializable {
   /** */
-  @JsonProperty("statusCode")
+  @JsonProperty("status_code")
   public abstract Optional<Integer> statusCode();
 
   /** */
@@ -40,14 +42,15 @@ public abstract class ReplayResponse extends JsonSerializable {
   public abstract Optional<Map<String, String>> headers();
 
   /** */
-  @JsonProperty("bodySegments")
+  @JsonProperty("body_segments")
   public abstract Optional<List<Map<String, Object>>> bodySegments();
 
   /** */
-  @JsonProperty("sdkResponseSegments")
+  @JsonProperty("sdk_response_segments")
   public abstract Optional<List<Map<String, Object>>> sdkResponseSegments();
 
   /** Instantiates a builder for ReplayResponse. */
+  @ExcludeFromGeneratedCoverageReport
   public static Builder builder() {
     return new AutoValue_ReplayResponse.Builder();
   }
@@ -64,22 +67,103 @@ public abstract class ReplayResponse extends JsonSerializable {
       return new AutoValue_ReplayResponse.Builder();
     }
 
-    @JsonProperty("statusCode")
+    /**
+     * Setter for statusCode.
+     *
+     * <p>statusCode:
+     */
+    @JsonProperty("status_code")
     public abstract Builder statusCode(Integer statusCode);
 
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder statusCode(Optional<Integer> statusCode);
+
+    /** Clears the value of statusCode field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearStatusCode() {
+      return statusCode(Optional.empty());
+    }
+
+    /**
+     * Setter for headers.
+     *
+     * <p>headers:
+     */
     @JsonProperty("headers")
     public abstract Builder headers(Map<String, String> headers);
 
-    @JsonProperty("bodySegments")
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder headers(Optional<Map<String, String>> headers);
+
+    /** Clears the value of headers field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearHeaders() {
+      return headers(Optional.empty());
+    }
+
+    /**
+     * Setter for bodySegments.
+     *
+     * <p>bodySegments:
+     */
+    @JsonProperty("body_segments")
     public abstract Builder bodySegments(List<Map<String, Object>> bodySegments);
 
-    @JsonProperty("sdkResponseSegments")
+    /**
+     * Setter for bodySegments.
+     *
+     * <p>bodySegments:
+     */
+    @CanIgnoreReturnValue
+    public Builder bodySegments(Map<String, Object>... bodySegments) {
+      return bodySegments(Arrays.asList(bodySegments));
+    }
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder bodySegments(Optional<List<Map<String, Object>>> bodySegments);
+
+    /** Clears the value of bodySegments field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearBodySegments() {
+      return bodySegments(Optional.empty());
+    }
+
+    /**
+     * Setter for sdkResponseSegments.
+     *
+     * <p>sdkResponseSegments:
+     */
+    @JsonProperty("sdk_response_segments")
     public abstract Builder sdkResponseSegments(List<Map<String, Object>> sdkResponseSegments);
+
+    /**
+     * Setter for sdkResponseSegments.
+     *
+     * <p>sdkResponseSegments:
+     */
+    @CanIgnoreReturnValue
+    public Builder sdkResponseSegments(Map<String, Object>... sdkResponseSegments) {
+      return sdkResponseSegments(Arrays.asList(sdkResponseSegments));
+    }
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder sdkResponseSegments(Optional<List<Map<String, Object>>> sdkResponseSegments);
+
+    /** Clears the value of sdkResponseSegments field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearSdkResponseSegments() {
+      return sdkResponseSegments(Optional.empty());
+    }
 
     public abstract ReplayResponse build();
   }
 
   /** Deserializes a JSON string to a ReplayResponse object. */
+  @ExcludeFromGeneratedCoverageReport
   public static ReplayResponse fromJson(String jsonString) {
     return JsonSerializable.fromJsonString(jsonString, ReplayResponse.class);
   }

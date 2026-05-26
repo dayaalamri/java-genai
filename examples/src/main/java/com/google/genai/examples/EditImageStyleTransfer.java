@@ -26,52 +26,61 @@
  *
  * <p>export GOOGLE_CLOUD_LOCATION=YOUR_LOCATION
  *
- * <p>1b. If you are using Gemini Developer AI, set an API key environment variable. You can find a
+ * <p>export GOOGLE_GENAI_USE_VERTEXAI=true
+ *
+ * <p>1b. If you are using Gemini Developer API, set an API key environment variable. You can find a
  * list of available API keys here: https://aistudio.google.com/app/apikey
  *
  * <p>export GOOGLE_API_KEY=YOUR_API_KEY
  *
  * <p>2. Compile the java package and run the sample code.
  *
- * <p>mvn clean compile exec:java
- * -Dexec.mainClass="com.google.genai.examples.EditImageStyleTransfer"
+ * <p>mvn clean compile
+ *
+ * <p>mvn exec:java -Dexec.mainClass="com.google.genai.examples.EditImageStyleTransfer"
+ * -Dexec.args="YOUR_MODEL_ID"
  */
 package com.google.genai.examples;
 
 import com.google.genai.Client;
 import com.google.genai.types.EditImageConfig;
 import com.google.genai.types.EditImageResponse;
-import com.google.genai.types.GenerateImagesConfig;
-import com.google.genai.types.GenerateImagesResponse;
 import com.google.genai.types.Image;
 import com.google.genai.types.ReferenceImage;
 import com.google.genai.types.StyleReferenceConfig;
 import com.google.genai.types.StyleReferenceImage;
-import java.io.IOException;
 import java.util.ArrayList;
-import org.apache.http.HttpException;
 
 /** An example of using the Unified Gen AI Java SDK to edit an image (Style transfer). */
-public class EditImageStyleTransfer {
-  public static void main(String[] args) throws IOException, HttpException {
-    // Instantiates the client using Vertex AI, and sets the project and location in the builder.
-    Client client =
-        Client.builder()
-            .vertexAI(true)
-            .project(System.getenv("GOOGLE_CLOUD_PROJECT"))
-            .location(System.getenv("GOOGLE_CLOUD_LOCATION"))
-            .build();
+public final class EditImageStyleTransfer {
+  public static void main(String[] args) {
+    final String modelId;
+    if (args.length != 0) {
+      modelId = args[0];
+    } else {
+      modelId = Constants.IMAGEN_CAPABILITY_MODEL_NAME;
+    }
 
-    GenerateImagesConfig generateImagesConfig =
-        GenerateImagesConfig.builder().numberOfImages(1).outputMimeType("image/jpeg").build();
+    // Instantiate the client. The client by default uses the Gemini Developer API. It gets the API
+    // key from the environment variable `GOOGLE_API_KEY`. Vertex AI API can be used by setting the
+    // environment variables `GOOGLE_CLOUD_LOCATION` and `GOOGLE_CLOUD_PROJECT`, as well as setting
+    // `GOOGLE_GENAI_USE_VERTEXAI` to "true".
+    //
+    // Note: Some services are only available in a specific API backend (Gemini or Vertex), you will
+    // get a `UnsupportedOperationException` if you try to use a service that is not available in
+    // the backend you are using.
+    Client client = new Client();
 
-    GenerateImagesResponse generatedImagesResponse =
-        client.models.generateImages(
-            "imagen-3.0-generate-001",
-            "A starry night sky painted with watercolors",
-            generateImagesConfig);
+    if (client.vertexAI()) {
+      System.out.println("Using Vertex AI");
+    } else {
+      System.out.println("Gemini Developer API is not supported for this example.");
+      System.exit(0);
+    }
 
-    Image generatedImage = generatedImagesResponse.generatedImages().get().get(0).image().get();
+    // Base image created using generateImages with prompt:
+    // "A starry night sky painted with watercolors"
+    Image image = Image.fromFile("./resources/watercolor_night_sky.jpg");
 
     // Style transfer.
     EditImageConfig editImageConfig =
@@ -80,15 +89,15 @@ public class EditImageStyleTransfer {
     ArrayList<ReferenceImage> referenceImages = new ArrayList<>();
     StyleReferenceImage styleReferenceImage =
         StyleReferenceImage.builder()
-            .referenceImage(generatedImage)
+            .referenceImage(image)
             .referenceId(1)
-            .config(StyleReferenceConfig.builder().styleDescription("Watercolor").build())
+            .config(StyleReferenceConfig.builder().styleDescription("Watercolor"))
             .build();
     referenceImages.add(styleReferenceImage);
 
     EditImageResponse editImageResponse =
         client.models.editImage(
-            "imagen-3.0-capability-001",
+            modelId,
             "Generate an image in the style of [1] based on the following caption: A church in the"
                 + " mountain.",
             referenceImages,
@@ -97,4 +106,6 @@ public class EditImageStyleTransfer {
     Image editedImage = editImageResponse.generatedImages().get().get(0).image().get();
     // Do something with editedImage.
   }
+
+  private EditImageStyleTransfer() {}
 }

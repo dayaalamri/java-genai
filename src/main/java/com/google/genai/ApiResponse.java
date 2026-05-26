@@ -16,14 +16,19 @@
 
 package com.google.genai;
 
-import java.io.IOException;
-import org.apache.http.HttpEntity;
-import org.apache.http.HttpException;
+import com.google.api.core.InternalApi;
+import okhttp3.Headers;
+import okhttp3.ResponseBody;
 
 /** The API response contains a response to a call to the GenAI APIs. */
+@InternalApi
 public abstract class ApiResponse implements AutoCloseable {
-  /** Gets the HttpEntity. */
-  public abstract HttpEntity getEntity() throws HttpException;
+  /** Gets the ResponseBody. */
+  public abstract ResponseBody getBody();
 
-  public abstract void close() throws IOException;
+  /** Returns all of the headers from the response. */
+  public abstract Headers getHeaders();
+
+  @Override
+  public abstract void close();
 }

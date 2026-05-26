@@ -21,12 +21,15 @@ package com.google.genai.types;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import com.google.api.core.InternalApi;
 import com.google.auto.value.AutoValue;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.genai.JsonSerializable;
 import java.util.Optional;
 
 /** API parameters for UpscaleImage. */
 @AutoValue
+@InternalApi
 @JsonDeserialize(builder = UpscaleImageAPIParameters.Builder.class)
 public abstract class UpscaleImageAPIParameters extends JsonSerializable {
   /** The model to use. */
@@ -46,6 +49,7 @@ public abstract class UpscaleImageAPIParameters extends JsonSerializable {
   public abstract Optional<UpscaleImageAPIConfig> config();
 
   /** Instantiates a builder for UpscaleImageAPIParameters. */
+  @ExcludeFromGeneratedCoverageReport
   public static Builder builder() {
     return new AutoValue_UpscaleImageAPIParameters.Builder();
   }
@@ -62,22 +66,93 @@ public abstract class UpscaleImageAPIParameters extends JsonSerializable {
       return new AutoValue_UpscaleImageAPIParameters.Builder();
     }
 
+    /**
+     * Setter for model.
+     *
+     * <p>model: The model to use.
+     */
     @JsonProperty("model")
     public abstract Builder model(String model);
 
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder model(Optional<String> model);
+
+    /** Clears the value of model field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearModel() {
+      return model(Optional.empty());
+    }
+
+    /**
+     * Setter for image.
+     *
+     * <p>image: The input image to upscale.
+     */
     @JsonProperty("image")
     public abstract Builder image(Image image);
 
+    /**
+     * Setter for image builder.
+     *
+     * <p>image: The input image to upscale.
+     */
+    @CanIgnoreReturnValue
+    public Builder image(Image.Builder imageBuilder) {
+      return image(imageBuilder.build());
+    }
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder image(Optional<Image> image);
+
+    /** Clears the value of image field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearImage() {
+      return image(Optional.empty());
+    }
+
+    /**
+     * Setter for upscaleFactor.
+     *
+     * <p>upscaleFactor: The factor to upscale the image (x2 or x4).
+     */
     @JsonProperty("upscaleFactor")
     public abstract Builder upscaleFactor(String upscaleFactor);
 
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder upscaleFactor(Optional<String> upscaleFactor);
+
+    /** Clears the value of upscaleFactor field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearUpscaleFactor() {
+      return upscaleFactor(Optional.empty());
+    }
+
+    /**
+     * Setter for config.
+     *
+     * <p>config: Configuration for upscaling.
+     */
     @JsonProperty("config")
     public abstract Builder config(UpscaleImageAPIConfig config);
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder config(Optional<UpscaleImageAPIConfig> config);
+
+    /** Clears the value of config field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearConfig() {
+      return config(Optional.empty());
+    }
 
     public abstract UpscaleImageAPIParameters build();
   }
 
   /** Deserializes a JSON string to a UpscaleImageAPIParameters object. */
+  @ExcludeFromGeneratedCoverageReport
   public static UpscaleImageAPIParameters fromJson(String jsonString) {
     return JsonSerializable.fromJsonString(jsonString, UpscaleImageAPIParameters.class);
   }

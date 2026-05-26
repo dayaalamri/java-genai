@@ -16,62 +16,142 @@
 
 package com.google.genai;
 
+import com.google.api.core.InternalApi;
 import com.google.auth.oauth2.GoogleCredentials;
-import com.google.common.collect.ImmutableMap;
+import com.google.genai.errors.GenAiIOException;
+import com.google.genai.types.ClientOptions;
 import com.google.genai.types.HttpOptions;
 import java.io.IOException;
-import java.util.Map;
+import java.time.Duration;
 import java.util.Optional;
-import org.apache.http.client.methods.HttpPost;
-import org.apache.http.entity.ContentType;
-import org.apache.http.entity.StringEntity;
+import java.util.concurrent.CompletableFuture;
+import okhttp3.Call;
+import okhttp3.Callback;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
 
-/** Base client for the HTTP APIs. */
-final class HttpApiClient extends ApiClient {
+/** Base client for the HTTP APIs. This is for internal use only. */
+@InternalApi
+public class HttpApiClient extends ApiClient {
 
   /** Constructs an ApiClient for Google AI APIs. */
-  HttpApiClient(Optional<String> apiKey, Optional<HttpOptions> httpOptions) {
-    super(apiKey, httpOptions);
+  public HttpApiClient(
+      Optional<String> apiKey,
+      Optional<HttpOptions> httpOptions,
+      Optional<ClientOptions> clientOptions) {
+    super(apiKey, httpOptions, clientOptions);
   }
 
   /** Constructs an ApiClient for Vertex AI APIs. */
-  HttpApiClient(
+  public HttpApiClient(
+      Optional<String> apiKey,
       Optional<String> project,
       Optional<String> location,
       Optional<GoogleCredentials> credentials,
-      Optional<HttpOptions> httpOptions) {
-    super(project, location, credentials, httpOptions);
+      Optional<HttpOptions> httpOptions,
+      Optional<ClientOptions> clientOptions) {
+    super(apiKey, project, location, credentials, httpOptions, clientOptions);
   }
 
-  /** Sends a Http Post request given the path and request json string. */
+  /**
+   * Sends a Http request given the http method, path, request json string, and http options.
+   * Request bodies included for non-POST/PUT/PATCH methods will be ignored.
+   */
   @Override
-  public ApiResponse post(String path, String requestJson) throws IOException {
-    if (this.vertexAI() && !path.startsWith("projects/")) {
-      path =
-          String.format("projects/%s/locations/%s/", this.project.get(), this.location.get())
-              + path;
-    }
-    HttpPost httpPost =
-        new HttpPost(
-            String.format(
-                "%s/%s/%s", httpOptions.baseUrl().get(), httpOptions.apiVersion().get(), path));
+  public HttpApiResponse request(
+      String httpMethod,
+      String path,
+      String requestJson,
+      Optional<HttpOptions> requestHttpOptions) {
+    return executeRequest(buildRequest(httpMethod, path, requestJson, requestHttpOptions));
+  }
 
-    for (Map.Entry<String, String> header :
-        httpOptions.headers().orElse(ImmutableMap.of()).entrySet()) {
-      httpPost.setHeader(header.getKey(), header.getValue());
+  /** Sends a Http request given the http method, path, request bytes, and http options. */
+  @Override
+  public HttpApiResponse request(
+      String httpMethod,
+      String url,
+      byte[] requestBytes,
+      Optional<HttpOptions> requestHttpOptions) {
+    return executeRequest(buildRequest(httpMethod, url, requestBytes, requestHttpOptions));
+  }
+
+  /** Executes the given HTTP request. */
+  private HttpApiResponse executeRequest(Request request) {
+    try {
+      OkHttpClient client = httpClient;
+      HttpOptions requestOptions = request.tag(HttpOptions.class);
+      if (requestOptions != null && requestOptions.timeout().isPresent()) {
+        client =
+            httpClient
+                .newBuilder()
+                .callTimeout(Duration.ofMillis(requestOptions.timeout().get()))
+                .build();
+      }
+      return new HttpApiResponse(client.newCall(request).execute());
+    } catch (IOException e) {
+      throw new GenAiIOException("Failed to execute HTTP request.", e);
     }
-    if (apiKey.isPresent()) {
-      httpPost.setHeader("x-goog-api-key", apiKey.get());
-    } else {
-      GoogleCredentials cred =
-          credentials.orElseThrow(() -> new IllegalStateException("credentials is required"));
-      cred.refreshIfExpired();
-      httpPost.setHeader("Authorization", "Bearer " + cred.getAccessToken().getTokenValue());
+  }
+
+  /**
+   * Sends an asynchronous Http request given the http method, path, request json string, and http
+   * options.
+   */
+  @Override
+  public CompletableFuture<ApiResponse> asyncRequest(
+      String httpMethod,
+      String path,
+      String requestJson,
+      Optional<HttpOptions> requestHttpOptions) {
+    return asyncExecuteRequest(buildRequest(httpMethod, path, requestJson, requestHttpOptions));
+  }
+
+  /**
+   * Sends an asynchronous Http request given the http method, path, request bytes, and http
+   * options.
+   */
+  @Override
+  public CompletableFuture<ApiResponse> asyncRequest(
+      String httpMethod,
+      String url,
+      byte[] requestBytes,
+      Optional<HttpOptions> requestHttpOptions) {
+    return asyncExecuteRequest(buildRequest(httpMethod, url, requestBytes, requestHttpOptions));
+  }
+
+  /** Executes the given HTTP request asynchronously, this method is non-blocking. */
+  private CompletableFuture<ApiResponse> asyncExecuteRequest(Request request) {
+    CompletableFuture<ApiResponse> future = new CompletableFuture<>();
+
+    OkHttpClient client = httpClient;
+    HttpOptions requestOptions = request.tag(HttpOptions.class);
+    if (requestOptions != null && requestOptions.timeout().isPresent()) {
+      client =
+          httpClient
+              .newBuilder()
+              .callTimeout(Duration.ofMillis(requestOptions.timeout().get()))
+              .build();
     }
 
-    httpPost.setEntity(new StringEntity(requestJson, ContentType.APPLICATION_JSON));
+    client
+        .newCall(request)
+        .enqueue(
+            new Callback() {
 
-    HttpApiResponse httpApiResponse = new HttpApiResponse(httpClient.execute(httpPost));
-    return httpApiResponse;
+              @Override
+              public void onFailure(Call call, IOException e) {
+                future.completeExceptionally(
+                    new GenAiIOException("Failed to execute HTTP request.", e));
+              }
+
+              @Override
+              public void onResponse(Call call, Response response) {
+                future.complete(new HttpApiResponse(response));
+              }
+            });
+
+    return future;
   }
 }

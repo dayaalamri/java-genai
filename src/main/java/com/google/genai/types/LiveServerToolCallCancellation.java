@@ -22,7 +22,9 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.google.auto.value.AutoValue;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.genai.JsonSerializable;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -41,6 +43,7 @@ public abstract class LiveServerToolCallCancellation extends JsonSerializable {
   public abstract Optional<List<String>> ids();
 
   /** Instantiates a builder for LiveServerToolCallCancellation. */
+  @ExcludeFromGeneratedCoverageReport
   public static Builder builder() {
     return new AutoValue_LiveServerToolCallCancellation.Builder();
   }
@@ -59,13 +62,39 @@ public abstract class LiveServerToolCallCancellation extends JsonSerializable {
       return new AutoValue_LiveServerToolCallCancellation.Builder();
     }
 
+    /**
+     * Setter for ids.
+     *
+     * <p>ids: The ids of the tool calls to be cancelled.
+     */
     @JsonProperty("ids")
     public abstract Builder ids(List<String> ids);
+
+    /**
+     * Setter for ids.
+     *
+     * <p>ids: The ids of the tool calls to be cancelled.
+     */
+    @CanIgnoreReturnValue
+    public Builder ids(String... ids) {
+      return ids(Arrays.asList(ids));
+    }
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder ids(Optional<List<String>> ids);
+
+    /** Clears the value of ids field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearIds() {
+      return ids(Optional.empty());
+    }
 
     public abstract LiveServerToolCallCancellation build();
   }
 
   /** Deserializes a JSON string to a LiveServerToolCallCancellation object. */
+  @ExcludeFromGeneratedCoverageReport
   public static LiveServerToolCallCancellation fromJson(String jsonString) {
     return JsonSerializable.fromJsonString(jsonString, LiveServerToolCallCancellation.class);
   }

@@ -18,11 +18,15 @@
 
 package com.google.genai.types;
 
+import static com.google.common.collect.ImmutableList.toImmutableList;
+
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.google.auto.value.AutoValue;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.genai.JsonSerializable;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -47,6 +51,7 @@ public abstract class TestTableFile extends JsonSerializable {
   public abstract Optional<List<TestTableItem>> testTable();
 
   /** Instantiates a builder for TestTableFile. */
+  @ExcludeFromGeneratedCoverageReport
   public static Builder builder() {
     return new AutoValue_TestTableFile.Builder();
   }
@@ -63,22 +68,116 @@ public abstract class TestTableFile extends JsonSerializable {
       return new AutoValue_TestTableFile.Builder();
     }
 
+    /**
+     * Setter for comment.
+     *
+     * <p>comment:
+     */
     @JsonProperty("comment")
     public abstract Builder comment(String comment);
 
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder comment(Optional<String> comment);
+
+    /** Clears the value of comment field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearComment() {
+      return comment(Optional.empty());
+    }
+
+    /**
+     * Setter for testMethod.
+     *
+     * <p>testMethod:
+     */
     @JsonProperty("testMethod")
     public abstract Builder testMethod(String testMethod);
 
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder testMethod(Optional<String> testMethod);
+
+    /** Clears the value of testMethod field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearTestMethod() {
+      return testMethod(Optional.empty());
+    }
+
+    /**
+     * Setter for parameterNames.
+     *
+     * <p>parameterNames:
+     */
     @JsonProperty("parameterNames")
     public abstract Builder parameterNames(List<String> parameterNames);
 
+    /**
+     * Setter for parameterNames.
+     *
+     * <p>parameterNames:
+     */
+    @CanIgnoreReturnValue
+    public Builder parameterNames(String... parameterNames) {
+      return parameterNames(Arrays.asList(parameterNames));
+    }
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder parameterNames(Optional<List<String>> parameterNames);
+
+    /** Clears the value of parameterNames field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearParameterNames() {
+      return parameterNames(Optional.empty());
+    }
+
+    /**
+     * Setter for testTable.
+     *
+     * <p>testTable:
+     */
     @JsonProperty("testTable")
     public abstract Builder testTable(List<TestTableItem> testTable);
+
+    /**
+     * Setter for testTable.
+     *
+     * <p>testTable:
+     */
+    @CanIgnoreReturnValue
+    public Builder testTable(TestTableItem... testTable) {
+      return testTable(Arrays.asList(testTable));
+    }
+
+    /**
+     * Setter for testTable builder.
+     *
+     * <p>testTable:
+     */
+    @CanIgnoreReturnValue
+    public Builder testTable(TestTableItem.Builder... testTableBuilders) {
+      return testTable(
+          Arrays.asList(testTableBuilders).stream()
+              .map(TestTableItem.Builder::build)
+              .collect(toImmutableList()));
+    }
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder testTable(Optional<List<TestTableItem>> testTable);
+
+    /** Clears the value of testTable field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearTestTable() {
+      return testTable(Optional.empty());
+    }
 
     public abstract TestTableFile build();
   }
 
   /** Deserializes a JSON string to a TestTableFile object. */
+  @ExcludeFromGeneratedCoverageReport
   public static TestTableFile fromJson(String jsonString) {
     return JsonSerializable.fromJsonString(jsonString, TestTableFile.class);
   }

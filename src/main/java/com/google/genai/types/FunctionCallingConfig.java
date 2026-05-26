@@ -22,7 +22,9 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.google.auto.value.AutoValue;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.genai.JsonSerializable;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -30,19 +32,28 @@ import java.util.Optional;
 @AutoValue
 @JsonDeserialize(builder = FunctionCallingConfig.Builder.class)
 public abstract class FunctionCallingConfig extends JsonSerializable {
-  /** Optional. Function calling mode. */
-  @JsonProperty("mode")
-  public abstract Optional<String> mode();
-
   /**
    * Optional. Function names to call. Only set when the Mode is ANY. Function names should match
-   * [FunctionDeclaration.name]. With mode set to ANY, model will predict a function call from the
-   * set of function names provided.
+   * FunctionDeclaration.name. With mode set to ANY, model will predict a function call from the set
+   * of function names provided.
    */
   @JsonProperty("allowedFunctionNames")
   public abstract Optional<List<String>> allowedFunctionNames();
 
+  /** Optional. Function calling mode. */
+  @JsonProperty("mode")
+  public abstract Optional<FunctionCallingConfigMode> mode();
+
+  /**
+   * Optional. When set to true, arguments of a single function call will be streamed out in
+   * multiple parts/contents/responses. Partial parameter results will be returned in the
+   * `FunctionCall.partial_args` field. This field is not supported in Gemini API.
+   */
+  @JsonProperty("streamFunctionCallArguments")
+  public abstract Optional<Boolean> streamFunctionCallArguments();
+
   /** Instantiates a builder for FunctionCallingConfig. */
+  @ExcludeFromGeneratedCoverageReport
   public static Builder builder() {
     return new AutoValue_FunctionCallingConfig.Builder();
   }
@@ -59,16 +70,102 @@ public abstract class FunctionCallingConfig extends JsonSerializable {
       return new AutoValue_FunctionCallingConfig.Builder();
     }
 
-    @JsonProperty("mode")
-    public abstract Builder mode(String mode);
-
+    /**
+     * Setter for allowedFunctionNames.
+     *
+     * <p>allowedFunctionNames: Optional. Function names to call. Only set when the Mode is ANY.
+     * Function names should match FunctionDeclaration.name. With mode set to ANY, model will
+     * predict a function call from the set of function names provided.
+     */
     @JsonProperty("allowedFunctionNames")
     public abstract Builder allowedFunctionNames(List<String> allowedFunctionNames);
+
+    /**
+     * Setter for allowedFunctionNames.
+     *
+     * <p>allowedFunctionNames: Optional. Function names to call. Only set when the Mode is ANY.
+     * Function names should match FunctionDeclaration.name. With mode set to ANY, model will
+     * predict a function call from the set of function names provided.
+     */
+    @CanIgnoreReturnValue
+    public Builder allowedFunctionNames(String... allowedFunctionNames) {
+      return allowedFunctionNames(Arrays.asList(allowedFunctionNames));
+    }
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder allowedFunctionNames(Optional<List<String>> allowedFunctionNames);
+
+    /** Clears the value of allowedFunctionNames field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearAllowedFunctionNames() {
+      return allowedFunctionNames(Optional.empty());
+    }
+
+    /**
+     * Setter for mode.
+     *
+     * <p>mode: Optional. Function calling mode.
+     */
+    @JsonProperty("mode")
+    public abstract Builder mode(FunctionCallingConfigMode mode);
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder mode(Optional<FunctionCallingConfigMode> mode);
+
+    /** Clears the value of mode field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearMode() {
+      return mode(Optional.empty());
+    }
+
+    /**
+     * Setter for mode given a known enum.
+     *
+     * <p>mode: Optional. Function calling mode.
+     */
+    @CanIgnoreReturnValue
+    public Builder mode(FunctionCallingConfigMode.Known knownType) {
+      return mode(new FunctionCallingConfigMode(knownType));
+    }
+
+    /**
+     * Setter for mode given a string.
+     *
+     * <p>mode: Optional. Function calling mode.
+     */
+    @CanIgnoreReturnValue
+    public Builder mode(String mode) {
+      return mode(new FunctionCallingConfigMode(mode));
+    }
+
+    /**
+     * Setter for streamFunctionCallArguments.
+     *
+     * <p>streamFunctionCallArguments: Optional. When set to true, arguments of a single function
+     * call will be streamed out in multiple parts/contents/responses. Partial parameter results
+     * will be returned in the `FunctionCall.partial_args` field. This field is not supported in
+     * Gemini API.
+     */
+    @JsonProperty("streamFunctionCallArguments")
+    public abstract Builder streamFunctionCallArguments(boolean streamFunctionCallArguments);
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder streamFunctionCallArguments(Optional<Boolean> streamFunctionCallArguments);
+
+    /** Clears the value of streamFunctionCallArguments field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearStreamFunctionCallArguments() {
+      return streamFunctionCallArguments(Optional.empty());
+    }
 
     public abstract FunctionCallingConfig build();
   }
 
   /** Deserializes a JSON string to a FunctionCallingConfig object. */
+  @ExcludeFromGeneratedCoverageReport
   public static FunctionCallingConfig fromJson(String jsonString) {
     return JsonSerializable.fromJsonString(jsonString, FunctionCallingConfig.class);
   }

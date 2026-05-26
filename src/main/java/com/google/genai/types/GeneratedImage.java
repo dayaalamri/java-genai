@@ -22,6 +22,7 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.google.auto.value.AutoValue;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.genai.JsonSerializable;
 import java.util.Optional;
 
@@ -46,6 +47,7 @@ public abstract class GeneratedImage extends JsonSerializable {
   public abstract Optional<String> enhancedPrompt();
 
   /** Instantiates a builder for GeneratedImage. */
+  @ExcludeFromGeneratedCoverageReport
   public static Builder builder() {
     return new AutoValue_GeneratedImage.Builder();
   }
@@ -62,22 +64,107 @@ public abstract class GeneratedImage extends JsonSerializable {
       return new AutoValue_GeneratedImage.Builder();
     }
 
+    /**
+     * Setter for image.
+     *
+     * <p>image: The output image data.
+     */
     @JsonProperty("image")
     public abstract Builder image(Image image);
 
+    /**
+     * Setter for image builder.
+     *
+     * <p>image: The output image data.
+     */
+    @CanIgnoreReturnValue
+    public Builder image(Image.Builder imageBuilder) {
+      return image(imageBuilder.build());
+    }
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder image(Optional<Image> image);
+
+    /** Clears the value of image field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearImage() {
+      return image(Optional.empty());
+    }
+
+    /**
+     * Setter for raiFilteredReason.
+     *
+     * <p>raiFilteredReason: Responsible AI filter reason if the image is filtered out of the
+     * response.
+     */
     @JsonProperty("raiFilteredReason")
     public abstract Builder raiFilteredReason(String raiFilteredReason);
 
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder raiFilteredReason(Optional<String> raiFilteredReason);
+
+    /** Clears the value of raiFilteredReason field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearRaiFilteredReason() {
+      return raiFilteredReason(Optional.empty());
+    }
+
+    /**
+     * Setter for safetyAttributes.
+     *
+     * <p>safetyAttributes: Safety attributes of the image. Lists of RAI categories and their scores
+     * of each content.
+     */
     @JsonProperty("safetyAttributes")
     public abstract Builder safetyAttributes(SafetyAttributes safetyAttributes);
 
+    /**
+     * Setter for safetyAttributes builder.
+     *
+     * <p>safetyAttributes: Safety attributes of the image. Lists of RAI categories and their scores
+     * of each content.
+     */
+    @CanIgnoreReturnValue
+    public Builder safetyAttributes(SafetyAttributes.Builder safetyAttributesBuilder) {
+      return safetyAttributes(safetyAttributesBuilder.build());
+    }
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder safetyAttributes(Optional<SafetyAttributes> safetyAttributes);
+
+    /** Clears the value of safetyAttributes field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearSafetyAttributes() {
+      return safetyAttributes(Optional.empty());
+    }
+
+    /**
+     * Setter for enhancedPrompt.
+     *
+     * <p>enhancedPrompt: The rewritten prompt used for the image generation if the prompt enhancer
+     * is enabled.
+     */
     @JsonProperty("enhancedPrompt")
     public abstract Builder enhancedPrompt(String enhancedPrompt);
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder enhancedPrompt(Optional<String> enhancedPrompt);
+
+    /** Clears the value of enhancedPrompt field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearEnhancedPrompt() {
+      return enhancedPrompt(Optional.empty());
+    }
 
     public abstract GeneratedImage build();
   }
 
   /** Deserializes a JSON string to a GeneratedImage object. */
+  @ExcludeFromGeneratedCoverageReport
   public static GeneratedImage fromJson(String jsonString) {
     return JsonSerializable.fromJsonString(jsonString, GeneratedImage.class);
   }

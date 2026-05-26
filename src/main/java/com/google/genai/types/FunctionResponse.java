@@ -18,11 +18,16 @@
 
 package com.google.genai.types;
 
+import static com.google.common.collect.ImmutableList.toImmutableList;
+
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.google.auto.value.AutoValue;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.genai.JsonSerializable;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -31,15 +36,40 @@ import java.util.Optional;
 @JsonDeserialize(builder = FunctionResponse.Builder.class)
 public abstract class FunctionResponse extends JsonSerializable {
   /**
-   * The id of the function call this response is for. Populated by the client to match the
-   * corresponding function call `id`.
+   * Signals that function call continues, and more responses will be returned, turning the function
+   * call into a generator. Is only applicable to NON_BLOCKING function calls (see
+   * FunctionDeclaration.behavior for details), ignored otherwise. If false, the default, future
+   * responses will not be considered. Is only applicable to NON_BLOCKING function calls, is ignored
+   * otherwise. If set to false, future responses will not be considered. It is allowed to return
+   * empty `response` with `will_continue=False` to signal that the function call is finished.
+   */
+  @JsonProperty("willContinue")
+  public abstract Optional<Boolean> willContinue();
+
+  /**
+   * Specifies how the response should be scheduled in the conversation. Only applicable to
+   * NON_BLOCKING function calls, is ignored otherwise. Defaults to WHEN_IDLE.
+   */
+  @JsonProperty("scheduling")
+  public abstract Optional<FunctionResponseScheduling> scheduling();
+
+  /**
+   * List of parts that constitute a function response. Each part may have a different IANA MIME
+   * type.
+   */
+  @JsonProperty("parts")
+  public abstract Optional<List<FunctionResponsePart>> parts();
+
+  /**
+   * Optional. The id of the function call this response is for. Populated by the client to match
+   * the corresponding function call `id`.
    */
   @JsonProperty("id")
   public abstract Optional<String> id();
 
   /**
-   * Required. The name of the function to call. Matches [FunctionDeclaration.name] and
-   * [FunctionCall.name].
+   * Required. The name of the function to call. Matches FunctionDeclaration.name and
+   * FunctionCall.name.
    */
   @JsonProperty("name")
   public abstract Optional<String> name();
@@ -53,6 +83,7 @@ public abstract class FunctionResponse extends JsonSerializable {
   public abstract Optional<Map<String, Object>> response();
 
   /** Instantiates a builder for FunctionResponse. */
+  @ExcludeFromGeneratedCoverageReport
   public static Builder builder() {
     return new AutoValue_FunctionResponse.Builder();
   }
@@ -69,19 +100,178 @@ public abstract class FunctionResponse extends JsonSerializable {
       return new AutoValue_FunctionResponse.Builder();
     }
 
+    /**
+     * Setter for willContinue.
+     *
+     * <p>willContinue: Signals that function call continues, and more responses will be returned,
+     * turning the function call into a generator. Is only applicable to NON_BLOCKING function calls
+     * (see FunctionDeclaration.behavior for details), ignored otherwise. If false, the default,
+     * future responses will not be considered. Is only applicable to NON_BLOCKING function calls,
+     * is ignored otherwise. If set to false, future responses will not be considered. It is allowed
+     * to return empty `response` with `will_continue=False` to signal that the function call is
+     * finished.
+     */
+    @JsonProperty("willContinue")
+    public abstract Builder willContinue(boolean willContinue);
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder willContinue(Optional<Boolean> willContinue);
+
+    /** Clears the value of willContinue field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearWillContinue() {
+      return willContinue(Optional.empty());
+    }
+
+    /**
+     * Setter for scheduling.
+     *
+     * <p>scheduling: Specifies how the response should be scheduled in the conversation. Only
+     * applicable to NON_BLOCKING function calls, is ignored otherwise. Defaults to WHEN_IDLE.
+     */
+    @JsonProperty("scheduling")
+    public abstract Builder scheduling(FunctionResponseScheduling scheduling);
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder scheduling(Optional<FunctionResponseScheduling> scheduling);
+
+    /** Clears the value of scheduling field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearScheduling() {
+      return scheduling(Optional.empty());
+    }
+
+    /**
+     * Setter for scheduling given a known enum.
+     *
+     * <p>scheduling: Specifies how the response should be scheduled in the conversation. Only
+     * applicable to NON_BLOCKING function calls, is ignored otherwise. Defaults to WHEN_IDLE.
+     */
+    @CanIgnoreReturnValue
+    public Builder scheduling(FunctionResponseScheduling.Known knownType) {
+      return scheduling(new FunctionResponseScheduling(knownType));
+    }
+
+    /**
+     * Setter for scheduling given a string.
+     *
+     * <p>scheduling: Specifies how the response should be scheduled in the conversation. Only
+     * applicable to NON_BLOCKING function calls, is ignored otherwise. Defaults to WHEN_IDLE.
+     */
+    @CanIgnoreReturnValue
+    public Builder scheduling(String scheduling) {
+      return scheduling(new FunctionResponseScheduling(scheduling));
+    }
+
+    /**
+     * Setter for parts.
+     *
+     * <p>parts: List of parts that constitute a function response. Each part may have a different
+     * IANA MIME type.
+     */
+    @JsonProperty("parts")
+    public abstract Builder parts(List<FunctionResponsePart> parts);
+
+    /**
+     * Setter for parts.
+     *
+     * <p>parts: List of parts that constitute a function response. Each part may have a different
+     * IANA MIME type.
+     */
+    @CanIgnoreReturnValue
+    public Builder parts(FunctionResponsePart... parts) {
+      return parts(Arrays.asList(parts));
+    }
+
+    /**
+     * Setter for parts builder.
+     *
+     * <p>parts: List of parts that constitute a function response. Each part may have a different
+     * IANA MIME type.
+     */
+    @CanIgnoreReturnValue
+    public Builder parts(FunctionResponsePart.Builder... partsBuilders) {
+      return parts(
+          Arrays.asList(partsBuilders).stream()
+              .map(FunctionResponsePart.Builder::build)
+              .collect(toImmutableList()));
+    }
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder parts(Optional<List<FunctionResponsePart>> parts);
+
+    /** Clears the value of parts field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearParts() {
+      return parts(Optional.empty());
+    }
+
+    /**
+     * Setter for id.
+     *
+     * <p>id: Optional. The id of the function call this response is for. Populated by the client to
+     * match the corresponding function call `id`.
+     */
     @JsonProperty("id")
     public abstract Builder id(String id);
 
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder id(Optional<String> id);
+
+    /** Clears the value of id field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearId() {
+      return id(Optional.empty());
+    }
+
+    /**
+     * Setter for name.
+     *
+     * <p>name: Required. The name of the function to call. Matches FunctionDeclaration.name and
+     * FunctionCall.name.
+     */
     @JsonProperty("name")
     public abstract Builder name(String name);
 
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder name(Optional<String> name);
+
+    /** Clears the value of name field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearName() {
+      return name(Optional.empty());
+    }
+
+    /**
+     * Setter for response.
+     *
+     * <p>response: Required. The function response in JSON object format. Use "output" key to
+     * specify function output and "error" key to specify error details (if any). If "output" and
+     * "error" keys are not specified, then whole "response" is treated as function output.
+     */
     @JsonProperty("response")
     public abstract Builder response(Map<String, Object> response);
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder response(Optional<Map<String, Object>> response);
+
+    /** Clears the value of response field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearResponse() {
+      return response(Optional.empty());
+    }
 
     public abstract FunctionResponse build();
   }
 
   /** Deserializes a JSON string to a FunctionResponse object. */
+  @ExcludeFromGeneratedCoverageReport
   public static FunctionResponse fromJson(String jsonString) {
     return JsonSerializable.fromJsonString(jsonString, FunctionResponse.class);
   }

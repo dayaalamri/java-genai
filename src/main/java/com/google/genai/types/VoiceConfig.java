@@ -22,6 +22,7 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.google.auto.value.AutoValue;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.genai.JsonSerializable;
 import java.util.Optional;
 
@@ -29,11 +30,19 @@ import java.util.Optional;
 @AutoValue
 @JsonDeserialize(builder = VoiceConfig.Builder.class)
 public abstract class VoiceConfig extends JsonSerializable {
-  /** The configuration for the speaker to use. */
+  /**
+   * The configuration for a replicated voice, which is a clone of a user's voice that can be used
+   * for speech synthesis. If this is unset, a default voice is used.
+   */
+  @JsonProperty("replicatedVoiceConfig")
+  public abstract Optional<ReplicatedVoiceConfig> replicatedVoiceConfig();
+
+  /** The configuration for a prebuilt voice. */
   @JsonProperty("prebuiltVoiceConfig")
   public abstract Optional<PrebuiltVoiceConfig> prebuiltVoiceConfig();
 
   /** Instantiates a builder for VoiceConfig. */
+  @ExcludeFromGeneratedCoverageReport
   public static Builder builder() {
     return new AutoValue_VoiceConfig.Builder();
   }
@@ -50,13 +59,72 @@ public abstract class VoiceConfig extends JsonSerializable {
       return new AutoValue_VoiceConfig.Builder();
     }
 
+    /**
+     * Setter for replicatedVoiceConfig.
+     *
+     * <p>replicatedVoiceConfig: The configuration for a replicated voice, which is a clone of a
+     * user's voice that can be used for speech synthesis. If this is unset, a default voice is
+     * used.
+     */
+    @JsonProperty("replicatedVoiceConfig")
+    public abstract Builder replicatedVoiceConfig(ReplicatedVoiceConfig replicatedVoiceConfig);
+
+    /**
+     * Setter for replicatedVoiceConfig builder.
+     *
+     * <p>replicatedVoiceConfig: The configuration for a replicated voice, which is a clone of a
+     * user's voice that can be used for speech synthesis. If this is unset, a default voice is
+     * used.
+     */
+    @CanIgnoreReturnValue
+    public Builder replicatedVoiceConfig(
+        ReplicatedVoiceConfig.Builder replicatedVoiceConfigBuilder) {
+      return replicatedVoiceConfig(replicatedVoiceConfigBuilder.build());
+    }
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder replicatedVoiceConfig(Optional<ReplicatedVoiceConfig> replicatedVoiceConfig);
+
+    /** Clears the value of replicatedVoiceConfig field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearReplicatedVoiceConfig() {
+      return replicatedVoiceConfig(Optional.empty());
+    }
+
+    /**
+     * Setter for prebuiltVoiceConfig.
+     *
+     * <p>prebuiltVoiceConfig: The configuration for a prebuilt voice.
+     */
     @JsonProperty("prebuiltVoiceConfig")
     public abstract Builder prebuiltVoiceConfig(PrebuiltVoiceConfig prebuiltVoiceConfig);
+
+    /**
+     * Setter for prebuiltVoiceConfig builder.
+     *
+     * <p>prebuiltVoiceConfig: The configuration for a prebuilt voice.
+     */
+    @CanIgnoreReturnValue
+    public Builder prebuiltVoiceConfig(PrebuiltVoiceConfig.Builder prebuiltVoiceConfigBuilder) {
+      return prebuiltVoiceConfig(prebuiltVoiceConfigBuilder.build());
+    }
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder prebuiltVoiceConfig(Optional<PrebuiltVoiceConfig> prebuiltVoiceConfig);
+
+    /** Clears the value of prebuiltVoiceConfig field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearPrebuiltVoiceConfig() {
+      return prebuiltVoiceConfig(Optional.empty());
+    }
 
     public abstract VoiceConfig build();
   }
 
   /** Deserializes a JSON string to a VoiceConfig object. */
+  @ExcludeFromGeneratedCoverageReport
   public static VoiceConfig fromJson(String jsonString) {
     return JsonSerializable.fromJsonString(jsonString, VoiceConfig.class);
   }

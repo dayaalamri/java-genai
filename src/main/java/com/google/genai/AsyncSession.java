@@ -16,18 +16,16 @@
 
 package com.google.genai;
 
-import com.google.common.collect.ImmutableList;
-import com.google.genai.types.Blob;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.google.genai.types.LiveClientContent;
 import com.google.genai.types.LiveClientMessage;
-import com.google.genai.types.LiveClientRealtimeInput;
 import com.google.genai.types.LiveClientToolResponse;
 import com.google.genai.types.LiveSendClientContentParameters;
 import com.google.genai.types.LiveSendRealtimeInputParameters;
 import com.google.genai.types.LiveSendToolResponseParameters;
 import com.google.genai.types.LiveServerMessage;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionException;
 import java.util.function.Consumer;
 
 /**
@@ -41,10 +39,12 @@ public final class AsyncSession {
   private final ApiClient apiClient;
 
   private final AsyncLive.GenAiWebSocketClient websocket;
+  final String sessionId;
 
-  AsyncSession(ApiClient apiClient, AsyncLive.GenAiWebSocketClient websocket) {
+  AsyncSession(ApiClient apiClient, AsyncLive.GenAiWebSocketClient websocket, String sessionId) {
     this.apiClient = apiClient;
     this.websocket = websocket;
+    this.sessionId = sessionId;
   }
 
   /**
@@ -69,14 +69,9 @@ public final class AsyncSession {
    *     future will fail if the realtime input cannot be sent.
    */
   public CompletableFuture<Void> sendRealtimeInput(LiveSendRealtimeInputParameters realtimeInput) {
-    return send(
-        LiveClientMessage.builder()
-            .realtimeInput(
-                LiveClientRealtimeInput.builder()
-                    .mediaChunks(
-                        ImmutableList.of(realtimeInput.media().orElse(Blob.builder().build())))
-                    .build())
-            .build());
+    LiveClientMessage msg =
+        LiveClientMessage.builder().realtimeInputParameters(realtimeInput).build();
+    return send(msg);
   }
 
   /**
@@ -101,18 +96,18 @@ public final class AsyncSession {
    *     will fail if the message cannot be sent.
    */
   private CompletableFuture<Void> send(LiveClientMessage input) {
-    return CompletableFuture.runAsync(
-        () -> {
-          try {
-            websocket.send(input.toJson());
-          } catch (RuntimeException e) {
-            throw new CompletionException("Failed to send message to live session.", e);
-          }
-        });
-  }
 
-  public CompletableFuture<Void> sendContent(LiveClientMessage input) {
-    return send(input);
+    LiveConverters liveConverters = new LiveConverters(apiClient);
+    JsonNode parameterNode = JsonSerializable.toJsonNode(input);
+
+    ObjectNode body;
+    if (this.apiClient.vertexAI()) {
+      body = liveConverters.liveClientMessageToVertex(parameterNode, null);
+    } else {
+      body = liveConverters.liveClientMessageToMldev(parameterNode, null);
+    }
+
+    return CompletableFuture.runAsync(() -> websocket.send(JsonSerializable.toJsonString(body)));
   }
 
   /**
@@ -133,17 +128,21 @@ public final class AsyncSession {
   /**
    * Closes the WebSocket connection.
    *
-   * @return A {@link CompletableFuture} that completes when the connection has been closed. Fails
-   *     with a {@link CompletionException} wrapping the underlying cause if closing fails.
+   * @return A {@link CompletableFuture} that completes when the connection has been closed.
    */
   public CompletableFuture<Void> close() {
     return CompletableFuture.runAsync(
         () -> {
-          try {
-            websocket.close();
-          } catch (RuntimeException e) {
-            throw new CompletionException("Failed to close websocket connection.", e);
-          }
+          websocket.close();
         });
+  }
+
+  /**
+   * Gets the session ID of the live session.
+   *
+   * @return The session ID of the live session.
+   */
+  public String sessionId() {
+    return sessionId;
   }
 }

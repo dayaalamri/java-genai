@@ -16,26 +16,75 @@
 
 package com.google.genai;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.google.api.core.InternalApi;
+import com.google.genai.errors.ApiException;
+import com.google.genai.errors.GenAiIOException;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import org.apache.http.HttpEntity;
-import org.apache.http.HttpException;
-import org.apache.http.StatusLine;
+import java.nio.charset.StandardCharsets;
+import okhttp3.Headers;
+import okhttp3.MediaType;
+import okhttp3.ResponseBody;
 
-// TODO(b/369384123): Change the replay API response to use the ReplayFile.
 /** Provides a simulated HTTP response from a replay file. */
-final class ReplayApiResponse extends ApiResponse {
+@InternalApi
+@ExcludeFromGeneratedCoverageReport
+public final class ReplayApiResponse extends ApiResponse {
 
-  private final HttpEntity entity;
-  private final StatusLine statusLine;
+  private final ResponseBody body;
+  private final int statusCode;
+  private final Headers headers;
+  private final ArrayNode bodySegments;
 
-  public ReplayApiResponse(HttpEntity entity, StatusLine statusLine) {
-    this.entity = entity;
-    this.statusLine = statusLine;
+  public ReplayApiResponse(
+      ArrayNode bodySegments, int statusCode, Headers headers, boolean isStream) {
+    this.bodySegments = bodySegments;
+    this.statusCode = statusCode;
+    this.headers = headers;
+    if (bodySegments.size() == 0) {
+      this.body = ResponseBody.create(MediaType.parse("application/json"), "");
+    } else if (isStream || bodySegments.size() > 1) {
+      // For streaming response
+      try {
+        ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+        byte[] dataPrefix = "data: ".getBytes(StandardCharsets.UTF_8);
+        byte[] doubleNewline = "\n\n".getBytes(StandardCharsets.UTF_8);
+        for (JsonNode segment : bodySegments) {
+          outputStream.write(dataPrefix);
+          outputStream.write(JsonSerializable.objectMapper.writeValueAsBytes(segment));
+          outputStream.write(doubleNewline);
+        }
+        this.body =
+            ResponseBody.create(outputStream.toByteArray(), MediaType.parse("application/json"));
+      } catch (IOException e) {
+        throw new GenAiIOException("Failed to convert body segments to a JSON string.", e);
+      }
+    } else {
+      // For unary response
+      this.body =
+          ResponseBody.create(
+              JsonSerializable.toJsonString(bodySegments.get(0)),
+              MediaType.parse("application/json"));
+    }
   }
 
-  public HttpEntity getEntity() throws HttpException {
-    return this.entity;
+  @Override
+  public ResponseBody getBody() {
+    ApiException.throwFromErrorNode(bodySegments, statusCode);
+    return this.body;
   }
 
-  public void close() throws IOException {}
+  @Override
+  public Headers getHeaders() {
+    return this.headers;
+  }
+
+  public int getStatusCode() {
+    return this.statusCode;
+  }
+
+  @Override
+  public void close() {}
 }

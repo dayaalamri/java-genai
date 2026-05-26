@@ -18,11 +18,15 @@
 
 package com.google.genai.types;
 
+import static com.google.common.collect.ImmutableList.toImmutableList;
+
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.google.auto.value.AutoValue;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.genai.JsonSerializable;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -31,7 +35,7 @@ import java.util.Optional;
 @JsonDeserialize(builder = ReplayFile.Builder.class)
 public abstract class ReplayFile extends JsonSerializable {
   /** */
-  @JsonProperty("replayId")
+  @JsonProperty("replay_id")
   public abstract Optional<String> replayId();
 
   /** */
@@ -39,6 +43,7 @@ public abstract class ReplayFile extends JsonSerializable {
   public abstract Optional<List<ReplayInteraction>> interactions();
 
   /** Instantiates a builder for ReplayFile. */
+  @ExcludeFromGeneratedCoverageReport
   public static Builder builder() {
     return new AutoValue_ReplayFile.Builder();
   }
@@ -55,16 +60,70 @@ public abstract class ReplayFile extends JsonSerializable {
       return new AutoValue_ReplayFile.Builder();
     }
 
-    @JsonProperty("replayId")
+    /**
+     * Setter for replayId.
+     *
+     * <p>replayId:
+     */
+    @JsonProperty("replay_id")
     public abstract Builder replayId(String replayId);
 
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder replayId(Optional<String> replayId);
+
+    /** Clears the value of replayId field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearReplayId() {
+      return replayId(Optional.empty());
+    }
+
+    /**
+     * Setter for interactions.
+     *
+     * <p>interactions:
+     */
     @JsonProperty("interactions")
     public abstract Builder interactions(List<ReplayInteraction> interactions);
+
+    /**
+     * Setter for interactions.
+     *
+     * <p>interactions:
+     */
+    @CanIgnoreReturnValue
+    public Builder interactions(ReplayInteraction... interactions) {
+      return interactions(Arrays.asList(interactions));
+    }
+
+    /**
+     * Setter for interactions builder.
+     *
+     * <p>interactions:
+     */
+    @CanIgnoreReturnValue
+    public Builder interactions(ReplayInteraction.Builder... interactionsBuilders) {
+      return interactions(
+          Arrays.asList(interactionsBuilders).stream()
+              .map(ReplayInteraction.Builder::build)
+              .collect(toImmutableList()));
+    }
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder interactions(Optional<List<ReplayInteraction>> interactions);
+
+    /** Clears the value of interactions field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearInteractions() {
+      return interactions(Optional.empty());
+    }
 
     public abstract ReplayFile build();
   }
 
   /** Deserializes a JSON string to a ReplayFile object. */
+  @ExcludeFromGeneratedCoverageReport
   public static ReplayFile fromJson(String jsonString) {
     return JsonSerializable.fromJsonString(jsonString, ReplayFile.class);
   }

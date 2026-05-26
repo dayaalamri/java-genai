@@ -22,18 +22,23 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.google.auto.value.AutoValue;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.genai.JsonSerializable;
 import java.util.Optional;
 
-/** When manual routing is set, the specified model will be used directly. */
+/**
+ * The configuration for manual routing. When manual routing is specified, the model will be
+ * selected based on the model name provided. This data type is not supported in Gemini API.
+ */
 @AutoValue
 @JsonDeserialize(builder = GenerationConfigRoutingConfigManualRoutingMode.Builder.class)
 public abstract class GenerationConfigRoutingConfigManualRoutingMode extends JsonSerializable {
-  /** The model name to use. Only the public LLM models are accepted. e.g. 'gemini-1.5-pro-001'. */
+  /** The name of the model to use. Only public LLM models are accepted. */
   @JsonProperty("modelName")
   public abstract Optional<String> modelName();
 
   /** Instantiates a builder for GenerationConfigRoutingConfigManualRoutingMode. */
+  @ExcludeFromGeneratedCoverageReport
   public static Builder builder() {
     return new AutoValue_GenerationConfigRoutingConfigManualRoutingMode.Builder();
   }
@@ -53,13 +58,29 @@ public abstract class GenerationConfigRoutingConfigManualRoutingMode extends Jso
       return new AutoValue_GenerationConfigRoutingConfigManualRoutingMode.Builder();
     }
 
+    /**
+     * Setter for modelName.
+     *
+     * <p>modelName: The name of the model to use. Only public LLM models are accepted.
+     */
     @JsonProperty("modelName")
     public abstract Builder modelName(String modelName);
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder modelName(Optional<String> modelName);
+
+    /** Clears the value of modelName field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearModelName() {
+      return modelName(Optional.empty());
+    }
 
     public abstract GenerationConfigRoutingConfigManualRoutingMode build();
   }
 
   /** Deserializes a JSON string to a GenerationConfigRoutingConfigManualRoutingMode object. */
+  @ExcludeFromGeneratedCoverageReport
   public static GenerationConfigRoutingConfigManualRoutingMode fromJson(String jsonString) {
     return JsonSerializable.fromJsonString(
         jsonString, GenerationConfigRoutingConfigManualRoutingMode.class);

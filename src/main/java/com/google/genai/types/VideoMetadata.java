@@ -22,22 +22,35 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.google.auto.value.AutoValue;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.genai.JsonSerializable;
+import java.time.Duration;
 import java.util.Optional;
 
-/** Metadata describes the input video content. */
+/**
+ * Provides metadata for a video, including the start and end offsets for clipping and the frame
+ * rate.
+ */
 @AutoValue
 @JsonDeserialize(builder = VideoMetadata.Builder.class)
 public abstract class VideoMetadata extends JsonSerializable {
   /** Optional. The end offset of the video. */
   @JsonProperty("endOffset")
-  public abstract Optional<String> endOffset();
+  public abstract Optional<Duration> endOffset();
+
+  /**
+   * Optional. The frame rate of the video sent to the model. If not specified, the default value is
+   * 1.0. The valid range is (0.0, 24.0].
+   */
+  @JsonProperty("fps")
+  public abstract Optional<Double> fps();
 
   /** Optional. The start offset of the video. */
   @JsonProperty("startOffset")
-  public abstract Optional<String> startOffset();
+  public abstract Optional<Duration> startOffset();
 
   /** Instantiates a builder for VideoMetadata. */
+  @ExcludeFromGeneratedCoverageReport
   public static Builder builder() {
     return new AutoValue_VideoMetadata.Builder();
   }
@@ -54,16 +67,66 @@ public abstract class VideoMetadata extends JsonSerializable {
       return new AutoValue_VideoMetadata.Builder();
     }
 
+    /**
+     * Setter for endOffset.
+     *
+     * <p>endOffset: Optional. The end offset of the video.
+     */
     @JsonProperty("endOffset")
-    public abstract Builder endOffset(String endOffset);
+    public abstract Builder endOffset(Duration endOffset);
 
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder endOffset(Optional<Duration> endOffset);
+
+    /** Clears the value of endOffset field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearEndOffset() {
+      return endOffset(Optional.empty());
+    }
+
+    /**
+     * Setter for fps.
+     *
+     * <p>fps: Optional. The frame rate of the video sent to the model. If not specified, the
+     * default value is 1.0. The valid range is (0.0, 24.0].
+     */
+    @JsonProperty("fps")
+    public abstract Builder fps(Double fps);
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder fps(Optional<Double> fps);
+
+    /** Clears the value of fps field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearFps() {
+      return fps(Optional.empty());
+    }
+
+    /**
+     * Setter for startOffset.
+     *
+     * <p>startOffset: Optional. The start offset of the video.
+     */
     @JsonProperty("startOffset")
-    public abstract Builder startOffset(String startOffset);
+    public abstract Builder startOffset(Duration startOffset);
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder startOffset(Optional<Duration> startOffset);
+
+    /** Clears the value of startOffset field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearStartOffset() {
+      return startOffset(Optional.empty());
+    }
 
     public abstract VideoMetadata build();
   }
 
   /** Deserializes a JSON string to a VideoMetadata object. */
+  @ExcludeFromGeneratedCoverageReport
   public static VideoMetadata fromJson(String jsonString) {
     return JsonSerializable.fromJsonString(jsonString, VideoMetadata.class);
   }

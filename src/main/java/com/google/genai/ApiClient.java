@@ -18,40 +18,88 @@ package com.google.genai;
 
 import static com.google.common.base.Preconditions.checkNotNull;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.api.core.InternalApi;
 import com.google.auth.oauth2.GoogleCredentials;
+import com.google.common.base.Ascii;
 import com.google.common.collect.ImmutableMap;
+import com.google.common.collect.ImmutableSet;
+import com.google.genai.errors.GenAiIOException;
+import com.google.genai.types.ClientOptions;
 import com.google.genai.types.HttpOptions;
+import com.google.genai.types.HttpRetryOptions;
+import com.google.genai.types.ProxyOptions;
+import com.google.genai.types.ProxyType;
+import com.google.genai.types.ResourceScope.Known;
 import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.Proxy;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.time.Duration;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import org.apache.http.client.config.RequestConfig;
-import org.apache.http.impl.client.CloseableHttpClient;
-import org.apache.http.impl.client.HttpClientBuilder;
-import org.apache.http.impl.client.HttpClients;
+import java.util.concurrent.CompletableFuture;
+import java.util.logging.Logger;
+import java.util.stream.Stream;
+import okhttp3.Credentials;
+import okhttp3.Dispatcher;
+import okhttp3.MediaType;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.RequestBody;
 import org.jspecify.annotations.Nullable;
 
 /** Interface for an API client which issues HTTP requests to the GenAI APIs. */
-abstract class ApiClient {
-  CloseableHttpClient httpClient;
+@InternalApi
+public abstract class ApiClient implements AutoCloseable {
+
+  // {x-version-update-start:google-genai:released}
+  private static final String SDK_VERSION = "1.55.0";
+  // {x-version-update-end:google-genai:released}
+  private static final Logger logger = Logger.getLogger(ApiClient.class.getName());
+
+  private static final ImmutableSet<String> METHODS_WITH_BODY =
+      ImmutableSet.of("POST", "PATCH", "PUT");
+
+  private static final ImmutableSet<String> VALID_HTTP_METHODS =
+      ImmutableSet.<String>builder().addAll(METHODS_WITH_BODY).add("GET").add("DELETE").build();
+
+  private static final ImmutableSet<String> MULTI_REGIONAL_LOCATIONS = ImmutableSet.of("us", "eu");
+
+  private static Optional<String> geminiBaseUrl = Optional.empty();
+  private static Optional<String> vertexBaseUrl = Optional.empty();
+
+  final OkHttpClient httpClient;
+  HttpOptions httpOptions;
+  final boolean vertexAI;
+  final Optional<ClientOptions> clientOptions;
+  final Optional<String> customBaseUrl;
   // For Google AI APIs
   final Optional<String> apiKey;
   // For Vertex AI APIs
   final Optional<String> project;
   final Optional<String> location;
   final Optional<GoogleCredentials> credentials;
-  HttpOptions httpOptions;
-  final boolean vertexAI;
 
   /** Constructs an ApiClient for Google AI APIs. */
-  ApiClient(Optional<String> apiKey, Optional<HttpOptions> customHttpOptions) {
+  protected ApiClient(
+      Optional<String> apiKey,
+      Optional<HttpOptions> customHttpOptions,
+      Optional<ClientOptions> clientOptions) {
     checkNotNull(apiKey, "API Key cannot be null");
     checkNotNull(customHttpOptions, "customHttpOptions cannot be null");
+    checkNotNull(clientOptions, "clientOptions cannot be null");
 
     try {
-      this.apiKey = Optional.of(apiKey.orElse(System.getenv("GOOGLE_API_KEY")));
+      this.apiKey = Optional.of(apiKey.orElse(getApiKeyFromEnv()));
     } catch (NullPointerException e) {
       throw new IllegalArgumentException(
-          "API key must either be provided or set in the environment variable" + " GOOGLE_API_KEY.",
+          "API key must either be provided or set in the environment variable"
+              + " GOOGLE_API_KEY or GEMINI_API_KEY. If both are set, GOOGLE_API_KEY will be used.",
           e);
     }
 
@@ -59,86 +107,457 @@ abstract class ApiClient {
     this.location = Optional.empty();
     this.credentials = Optional.empty();
     this.vertexAI = false;
+    this.clientOptions = clientOptions;
+    this.customBaseUrl =
+        customHttpOptions.flatMap(HttpOptions::baseUrl).map(url -> url.replaceAll("/$", ""));
 
-    this.httpOptions = defaultHttpOptions(/* vertexAI= */ false, this.location);
+    this.httpOptions =
+        defaultHttpOptions(
+            /* vertexAI= */ false, this.location, this.apiKey, this.customBaseUrl, Optional.empty());
 
     if (customHttpOptions.isPresent()) {
-      applyHttpOptions(customHttpOptions.get());
+      this.httpOptions = mergeHttpOptions(customHttpOptions.get());
     }
 
-    this.httpClient = createHttpClient(httpOptions.timeout());
+    this.httpClient = createHttpClient(httpOptions, clientOptions);
   }
 
   ApiClient(
+      Optional<String> apiKey,
       Optional<String> project,
       Optional<String> location,
       Optional<GoogleCredentials> credentials,
-      Optional<HttpOptions> customHttpOptions) {
+      Optional<HttpOptions> customHttpOptions,
+      Optional<ClientOptions> clientOptions) {
+    checkNotNull(apiKey, "API Key cannot be null");
     checkNotNull(project, "project cannot be null");
     checkNotNull(location, "location cannot be null");
     checkNotNull(credentials, "credentials cannot be null");
     checkNotNull(customHttpOptions, "customHttpOptions cannot be null");
+    checkNotNull(clientOptions, "clientOptions cannot be null");
 
-    try {
-      this.project = Optional.of(project.orElse(System.getenv("GOOGLE_CLOUD_PROJECT")));
-    } catch (NullPointerException e) {
+    ImmutableMap<String, String> environmentVariables = defaultEnvironmentVariables();
+
+    // Retrieve implicitly set values from the environment.
+    String envApiKeyValue = getApiKeyFromEnv();
+    String envProjectValue = environmentVariables.get("project");
+    String envLocationValue = environmentVariables.get("location");
+
+    // Constructor arguments take priority over environment variables.
+    String apiKeyValue = apiKey.orElse(envApiKeyValue);
+    String projectValue = project.orElse(envProjectValue);
+    String locationValue = location.orElse(envLocationValue);
+
+    // Has environment variable values.
+    boolean hasEnvApiKeyValue = envApiKeyValue != null && !envApiKeyValue.isEmpty();
+    boolean hasEnvProjectValue = envProjectValue != null && !envProjectValue.isEmpty();
+    boolean hasEnvLocationValue = envLocationValue != null && !envLocationValue.isEmpty();
+
+    // Constructor arguments.
+    boolean hasApiKey = apiKey != null && apiKey.isPresent();
+    boolean hasCredentials = credentials != null && credentials.isPresent();
+    boolean hasProject = project != null && project.isPresent();
+    boolean hasLocation = location != null && location.isPresent();
+
+    Optional<String> customBaseUrl =
+        customHttpOptions.flatMap(HttpOptions::baseUrl).map(url -> url.replaceAll("/$", ""));
+
+    // Validate constructor arguments combinations.
+    if (hasProject && hasApiKey) {
       throw new IllegalArgumentException(
-          "Project must either be provided or set in the environment variable"
-              + " GOOGLE_CLOUD_PROJECT.",
-          e);
-    }
-    if (this.project.get().isEmpty()) {
-      throw new IllegalArgumentException("Project must not be empty.");
+          "For Vertex AI APIs, project and API key are mutually exclusive in the client"
+              + " initializer. Please provide only one of them.");
     }
 
-    try {
-      this.location = Optional.of(location.orElse(System.getenv("GOOGLE_CLOUD_LOCATION")));
-    } catch (NullPointerException e) {
+    if (hasLocation && hasApiKey) {
       throw new IllegalArgumentException(
-          "Location must either be provided or set in the environment variable"
-              + " GOOGLE_CLOUD_LOCATION.",
-          e);
-    }
-    if (this.location.get().isEmpty()) {
-      throw new IllegalArgumentException("Location must not be empty.");
+          "For Vertex AI APIs, location and API key are mutually exclusive in the client"
+              + " initializer. Please provide only one of them.");
     }
 
-    try {
-      this.credentials = Optional.of(credentials.orElse(defaultCredentials()));
-    } catch (IOException e) {
+    if (hasCredentials && hasApiKey) {
       throw new IllegalArgumentException(
-          "Failed to get application default credentials, please explicitly provide credentials.",
-          e);
+          "For Vertex AI APIs, API key cannot be set together with credentials. Please provide"
+              + " only one of them.");
     }
 
-    this.httpOptions = defaultHttpOptions(/* vertexAI= */ true, this.location);
+    // Handle when to use Vertex AI in express mode (api key).
+    // Explicit initializer arguments are already validated above.
+    if (hasCredentials && hasEnvApiKeyValue) {
+      logger.warning(
+          "Warning: The user provided Google Cloud credentials will take precedence over the API"
+              + " key from the environment variable.");
+      apiKeyValue = null;
+    }
+    if (hasApiKey && (hasEnvProjectValue || hasEnvLocationValue)) {
+      // Explicit API key takes precedence over implicit project/location.
+      logger.warning(
+          "Warning: The user provided Vertex AI API key will take precedence over the"
+              + " project/location from the environment variables.");
+      projectValue = null;
+      locationValue = null;
+    } else if ((hasProject || hasLocation) && hasEnvApiKeyValue) {
+      // Explicit project/location takes precedence over implicit API key.
+      logger.warning(
+          "Warning: The user provided project/location will take precedence over the API key from"
+              + " the environment variable.");
+      apiKeyValue = null;
+    } else if ((hasEnvProjectValue || hasEnvLocationValue) && hasEnvApiKeyValue) {
+      // Implicit project/location takes precedence over implicit API key.
+      logger.warning(
+          "Warning: The project/location from the environment variables will take precedence over"
+              + " the API key from the environment variable.");
+      apiKeyValue = null;
+    }
+
+    if (locationValue == null && apiKeyValue == null && !customBaseUrl.isPresent()) {
+      locationValue = "global";
+    } else if (locationValue == null
+        && apiKeyValue == null
+        && customBaseUrl.isPresent()
+        && customBaseUrl.get().endsWith(".googleapis.com")) {
+      locationValue = "global";
+    }
+
+    boolean hasSufficientAuth =
+        (projectValue != null && locationValue != null) || apiKeyValue != null;
+    if (!hasSufficientAuth && !customBaseUrl.isPresent()) {
+      throw new IllegalArgumentException(
+          "Authentication is not set up. Please provide either a project and location, or an API"
+              + " key, or a custom base URL.");
+    }
+
+    boolean hasConstructorAuth = (hasProject && hasLocation) || hasApiKey;
+    HttpOptions.Builder initHttpOptionsBuilder = HttpOptions.builder();
+    if (customBaseUrl.isPresent() && !hasConstructorAuth) {
+      initHttpOptionsBuilder.baseUrl(customBaseUrl.get());
+      projectValue = null;
+      locationValue = null;
+    } else if (apiKeyValue != null
+        || (locationValue != null
+            && locationValue.equals("global")
+            && !customBaseUrl.isPresent())) {
+      initHttpOptionsBuilder.baseUrl("https://aiplatform.googleapis.com");
+    } else if (locationValue != null
+        && MULTI_REGIONAL_LOCATIONS.contains(locationValue)
+        && !customBaseUrl.isPresent()) {
+      initHttpOptionsBuilder.baseUrl(
+          String.format("https://aiplatform.%s.rep.googleapis.com", locationValue));
+    } else if (locationValue != null && !customBaseUrl.isPresent()) {
+      initHttpOptionsBuilder.baseUrl(
+          String.format("https://%s-aiplatform.googleapis.com", locationValue));
+    }
+
+    this.apiKey = Optional.ofNullable(apiKeyValue);
+    this.project = Optional.ofNullable(projectValue);
+    this.location = Optional.ofNullable(locationValue);
+    this.customBaseUrl = customBaseUrl;
+
+    // Only set credentials if using project/location.
+    this.credentials =
+        !this.project.isPresent()
+            ? Optional.empty()
+            : Optional.of(credentials.orElseGet(() -> defaultCredentials()));
+
+    this.clientOptions = clientOptions;
+
+    this.httpOptions =
+        defaultHttpOptions(
+            /* vertexAI= */ true,
+            this.location,
+            this.apiKey,
+            this.customBaseUrl,
+            initHttpOptionsBuilder.build().baseUrl());
 
     if (customHttpOptions.isPresent()) {
-      applyHttpOptions(customHttpOptions.get());
+      this.httpOptions = mergeHttpOptions(customHttpOptions.get());
     }
-    this.apiKey = Optional.empty();
     this.vertexAI = true;
-    this.httpClient = createHttpClient(httpOptions.timeout());
+    this.httpClient = createHttpClient(httpOptions, clientOptions);
   }
 
-  private CloseableHttpClient createHttpClient(Optional<Integer> timeout) {
-    if (!timeout.isPresent()) {
-      return HttpClients.createDefault();
+  private OkHttpClient createHttpClient(
+      HttpOptions httpOptions, Optional<ClientOptions> clientOptions) {
+    OkHttpClient.Builder builder = new OkHttpClient.Builder();
+    // Remove timeouts by default (OkHttp has a default of 10 seconds)
+    builder.connectTimeout(Duration.ofMillis(0));
+    builder.readTimeout(Duration.ofMillis(0));
+    builder.writeTimeout(Duration.ofMillis(0));
+
+    httpOptions.timeout().ifPresent(timeout -> builder.callTimeout(Duration.ofMillis(timeout)));
+
+    HttpRetryOptions retryOptions =
+        httpOptions.retryOptions().orElse(HttpRetryOptions.builder().build());
+    builder.addInterceptor(new RetryInterceptor(retryOptions));
+
+    clientOptions.ifPresent(
+        options -> {
+          Dispatcher dispatcher = new Dispatcher();
+          options.maxConnections().ifPresent(dispatcher::setMaxRequests);
+          options.maxConnectionsPerHost().ifPresent(dispatcher::setMaxRequestsPerHost);
+          builder.dispatcher(dispatcher);
+          options
+              .proxyOptions()
+              .ifPresent(
+                  proxyOptions -> {
+                    applyProxyOptions(proxyOptions, builder);
+                  });
+        });
+
+    return builder.build();
+  }
+
+  /** Applies the proxy options to the OkHttpClient builder. */
+  private void applyProxyOptions(ProxyOptions proxyOptions, OkHttpClient.Builder builder) {
+    final ProxyType proxyType = proxyOptions.type().orElse(new ProxyType("HTTP"));
+    final Proxy.Type type;
+
+    switch (proxyType.knownEnum()) {
+      case SOCKS:
+        type = Proxy.Type.SOCKS;
+        break;
+      case HTTP:
+        type = Proxy.Type.HTTP;
+        break;
+      case DIRECT:
+        builder.proxy(Proxy.NO_PROXY);
+        return;
+      default:
+        throw new IllegalArgumentException("Unsupported proxy type: " + proxyType);
     }
-    RequestConfig config =
-        RequestConfig.custom()
-            .setConnectTimeout(timeout.get())
-            .build();
-    return HttpClientBuilder.create().setDefaultRequestConfig(config).build();
+    // Set the proxy for non-direct types.
+    String host =
+        proxyOptions
+            .host()
+            .orElseThrow(
+                () -> new IllegalArgumentException("Proxy host is required in the ProxyOptions."));
+    int port =
+        proxyOptions
+            .port()
+            .orElseThrow(
+                () -> new IllegalArgumentException("Proxy port is required in the ProxyOptions."));
+
+    builder.proxy(new Proxy(type, new InetSocketAddress(host, port)));
+
+    // Set the proxy authenticator if username and password are provided.
+    boolean userPresent = proxyOptions.username().isPresent();
+    boolean passPresent = proxyOptions.password().isPresent();
+
+    if (userPresent != passPresent) {
+      throw new IllegalArgumentException(
+          "Proxy username and password must both be provided or not at all.");
+    }
+    if (userPresent && passPresent) {
+      final String credential =
+          Credentials.basic(proxyOptions.username().get(), proxyOptions.password().get());
+      builder.proxyAuthenticator(
+          (route, response) -> {
+            if (response.request().header("Proxy-Authorization") != null) {
+              return null;
+            }
+            return response
+                .request()
+                .newBuilder()
+                .header("Proxy-Authorization", credential)
+                .build();
+          });
+    }
   }
 
-  /** Sends a Http Post request given the path and request json string. */
-  public abstract ApiResponse post(String path, String requestJson) throws IOException;
+  /** Builds a HTTP request given the http method, path, and request json string. */
+  @SuppressWarnings("unchecked")
+  protected Request buildRequest(
+      String httpMethod,
+      String path,
+      String requestJson,
+      Optional<HttpOptions> requestHttpOptions) {
+    String capitalizedHttpMethod = Ascii.toUpperCase(httpMethod);
+    HttpOptions mergedHttpOptions = mergeHttpOptions(requestHttpOptions.orElse(null));
+
+    boolean prependProjectLocation =
+        shouldPrependVertexProjectPath(capitalizedHttpMethod, path, mergedHttpOptions);
+
+    if (prependProjectLocation) {
+      path =
+          String.format("projects/%s/locations/%s/", this.project.get(), this.location.get())
+              + path;
+    }
+
+    String requestUrl;
+
+    String baseUrl =
+        mergedHttpOptions
+            .baseUrl()
+            .orElseThrow(() -> new IllegalStateException("baseUrl is required."));
+    if (baseUrl.endsWith("/")) {
+      // Sometimes users set the base URL with a trailing slash, so we need to remove it.
+      baseUrl = baseUrl.substring(0, baseUrl.length() - 1);
+    }
+    String apiVersion =
+        mergedHttpOptions
+            .apiVersion()
+            .orElseThrow(() -> new IllegalStateException("apiVersion is required."));
+
+    if (apiVersion.isEmpty()) {
+      requestUrl = String.format("%s/%s", baseUrl, path);
+    } else {
+      requestUrl = String.format("%s/%s/%s", baseUrl, apiVersion, path);
+    }
+
+    if (!VALID_HTTP_METHODS.contains(capitalizedHttpMethod)) {
+      throw new IllegalArgumentException("Unsupported HTTP method: " + capitalizedHttpMethod);
+    }
+
+    ObjectMapper objectMapper = new ObjectMapper();
+    RequestBody body;
+    if (METHODS_WITH_BODY.contains(capitalizedHttpMethod)) {
+      body = RequestBody.create(requestJson, MediaType.parse("application/json"));
+    } else {
+      body = null;
+    }
+
+    if (mergedHttpOptions.extraBody().isPresent() && body != null) {
+      try {
+        Map<String, Object> requestBodyMap = objectMapper.readValue(requestJson, Map.class);
+        mergeMaps(requestBodyMap, mergedHttpOptions.extraBody().get());
+        requestJson = objectMapper.writeValueAsString(requestBodyMap);
+        body = RequestBody.create(requestJson, MediaType.parse("application/json"));
+      } catch (JsonProcessingException e) {
+        logger.warning("Failed to merge extraBody into request body: " + e.getMessage());
+        // If merging fails, proceed with the original request body
+        body = RequestBody.create(requestJson, MediaType.parse("application/json"));
+      }
+    } else if (mergedHttpOptions.extraBody().isPresent()) {
+      logger.warning(
+          "HttpOptions.extraBody is set, but the HTTP method does not support a request body. "
+              + "The extraBody will be ignored.");
+    }
+
+    Request.Builder requestBuilder =
+        new Request.Builder().url(requestUrl).method(capitalizedHttpMethod, body);
+
+    requestHttpOptions.ifPresent(
+        httpOptions -> {
+          requestBuilder.tag(HttpOptions.class, httpOptions);
+          if (httpOptions.retryOptions().isPresent()) {
+            requestBuilder.tag(HttpRetryOptions.class, mergedHttpOptions.retryOptions().get());
+          }
+        });
+
+    setHeaders(requestBuilder, mergedHttpOptions);
+    return requestBuilder.build();
+  }
+
+  /** Builds a HTTP request given the http method, url, and request bytes. */
+  protected Request buildRequest(
+      String httpMethod,
+      String url,
+      byte[] requestBytes,
+      Optional<HttpOptions> requestHttpOptions) {
+    HttpOptions mergedHttpOptions = mergeHttpOptions(requestHttpOptions.orElse(null));
+
+    String finalUrl = url;
+    if (mergedHttpOptions.baseUrl().isPresent()) {
+      try {
+        URI originalUri = new URI(url);
+        URI baseUri = new URI(mergedHttpOptions.baseUrl().get());
+
+        String baseUriPath = baseUri.getRawPath() != null ? baseUri.getRawPath() : "";
+        String originalUriPath = originalUri.getRawPath() != null ? originalUri.getRawPath() : "";
+
+        String combinedPath;
+        if (baseUriPath.endsWith("/") && originalUriPath.startsWith("/")) {
+          combinedPath = baseUriPath + originalUriPath.substring(1);
+        } else {
+          combinedPath = baseUriPath + originalUriPath;
+        }
+
+        finalUrl =
+            new URI(
+                    baseUri.getScheme(),
+                    baseUri.getRawAuthority(),
+                    combinedPath,
+                    originalUri.getRawQuery(),
+                    originalUri.getRawFragment())
+                .toString();
+      } catch (URISyntaxException e) {
+        logger.warning("Failed to rewrite upload URL with base URL: " + e.getMessage());
+      }
+    }
+
+    if (httpMethod.equalsIgnoreCase("POST")) {
+      RequestBody body =
+          RequestBody.create(requestBytes, MediaType.get("application/octet-stream"));
+      Request.Builder requestBuilder = new Request.Builder().url(finalUrl).post(body);
+      requestHttpOptions.ifPresent(
+          httpOptions -> {
+            if (httpOptions.retryOptions().isPresent()) {
+              requestBuilder.tag(HttpRetryOptions.class, mergedHttpOptions.retryOptions().get());
+            }
+          });
+      setHeaders(requestBuilder, mergedHttpOptions);
+      return requestBuilder.build();
+    } else {
+      throw new IllegalArgumentException(
+          "The request method with bytes is only supported for POST. Unsupported HTTP method: "
+              + httpMethod);
+    }
+  }
+
+  /** Sets the required headers (including auth) on the request object. */
+  private void setHeaders(Request.Builder request, HttpOptions requestHttpOptions) {
+    for (Map.Entry<String, String> header :
+        requestHttpOptions.headers().orElse(ImmutableMap.of()).entrySet()) {
+      request.header(header.getKey(), header.getValue());
+    }
+
+    if (apiKey.isPresent()) {
+      // Sets API key for Gemini Developer API or Vertex AI Express mode
+      request.header("x-goog-api-key", apiKey.get());
+    } else if (credentials.isPresent()) {
+      GoogleCredentials cred = credentials.get();
+      try {
+        cred.refreshIfExpired();
+      } catch (IOException e) {
+        throw new GenAiIOException("Failed to refresh credentials.", e);
+      }
+      String accessToken = cred.getAccessToken().getTokenValue();
+      request.header("Authorization", "Bearer " + accessToken);
+
+      if (cred.getQuotaProjectId() != null) {
+        request.header("x-goog-user-project", cred.getQuotaProjectId());
+      }
+    } else if (!customBaseUrl.isPresent()) {
+      throw new IllegalStateException("credentials is required");
+    }
+  }
+
+  /** Sends a Http request given the http method, path, and request json string. */
+  public abstract ApiResponse request(
+      String httpMethod, String path, String requestJson, Optional<HttpOptions> httpOptions);
+
+  /** Sends a Http request given the http method, path, and request bytes. */
+  public abstract ApiResponse request(
+      String httpMethod, String path, byte[] requestBytes, Optional<HttpOptions> httpOptions);
+
+  /**
+   * Sends an asynchronous Http request given the http method, path, request json string, and http
+   * options.
+   */
+  public abstract CompletableFuture<ApiResponse> asyncRequest(
+      String httpMethod, String path, String requestJson, Optional<HttpOptions> httpOptions);
+
+  /**
+   * Sends an asynchronous Http request given the http method, path, request bytes, and http
+   * options.
+   */
+  public abstract CompletableFuture<ApiResponse> asyncRequest(
+      String httpMethod, String path, byte[] requestBytes, Optional<HttpOptions> httpOptions);
 
   /** Returns the library version. */
   static String libraryVersion() {
     // TODO: Automate revisions to the SDK library version.
-    String libraryLabel = "google-genai-sdk/0.1.0";
+    String libraryLabel = String.format("google-genai-sdk/%s", SDK_VERSION);
     String languageLabel = "gl-java/" + System.getProperty("java.version");
     return libraryLabel + " " + languageLabel;
   }
@@ -163,34 +582,160 @@ abstract class ApiClient {
     return apiKey.orElse(null);
   }
 
+  /** Returns the custom base URL if provided. */
+  public @Nullable String customBaseUrl() {
+    return customBaseUrl.orElse(null);
+  }
+
   /** Returns the HttpClient for API calls. */
-  CloseableHttpClient httpClient() {
+  public OkHttpClient httpClient() {
     return httpClient;
   }
 
-  private void applyHttpOptions(HttpOptions httpOptionsToApply) {
-    HttpOptions.Builder mergedHttpOptionsBuilder = this.httpOptions.toBuilder();
-    if (httpOptionsToApply.baseUrl().isPresent()) {
-      mergedHttpOptionsBuilder.baseUrl(httpOptionsToApply.baseUrl().get());
-    }
-    if (httpOptionsToApply.apiVersion().isPresent()) {
-      mergedHttpOptionsBuilder.apiVersion(httpOptionsToApply.apiVersion().get());
-    }
-    if (httpOptionsToApply.timeout().isPresent()) {
-      mergedHttpOptionsBuilder.timeout(httpOptionsToApply.timeout().get());
-    }
-    if (httpOptionsToApply.headers().isPresent()) {
-      Map<String, String> mergedHeaders =
-          ImmutableMap.<String, String>builder()
-              .putAll(httpOptionsToApply.headers().get())
-              .putAll(this.httpOptions.headers().get())
-              .build();
-      mergedHttpOptionsBuilder.headers(mergedHeaders);
-    }
-    this.httpOptions = mergedHttpOptionsBuilder.build();
+  /** Returns the GoogleCredentials for Vertex AI APIs. */
+  public @Nullable GoogleCredentials credentials() {
+    return credentials.orElse(null);
   }
 
-  static HttpOptions defaultHttpOptions(boolean vertexAI, Optional<String> location) {
+  /** Returns the HTTP options for API calls. */
+  public HttpOptions httpOptions() {
+    return httpOptions;
+  }
+
+  /**
+   * Merges two maps recursively. If a key exists in both maps, the value from `source` overwrites
+   * the value in `target`. If the value is a list, then update the whole list. A warning is logged
+   * if the types of the values for the same key are different.
+   *
+   * @param target The target map to merge into.
+   * @param source The source map to merge from.
+   */
+  @SuppressWarnings("unchecked")
+  private void mergeMaps(Map<String, Object> target, Map<String, Object> source) {
+    for (Map.Entry<String, Object> entry : source.entrySet()) {
+      String key = entry.getKey();
+      Object sourceValue = entry.getValue();
+
+      if (target.containsKey(key)) {
+        Object targetValue = target.get(key);
+
+        if (targetValue instanceof Map && sourceValue instanceof Map) {
+          // Both values are maps, recursively merge them
+          mergeMaps((Map<String, Object>) targetValue, (Map<String, Object>) sourceValue);
+        } else if (targetValue instanceof List && sourceValue instanceof List) {
+          // Both values are lists, replace the target list with the source list
+          target.put(key, sourceValue);
+        } else {
+          // Values are not both maps or both lists, check if they have the same type
+          if (targetValue.getClass() != sourceValue.getClass()) {
+            logger.warning(
+                String.format(
+                    "Type mismatch for key '%s'. Original type: %s, new type: %s.  Overwriting"
+                        + " with the new value.",
+                    key, targetValue.getClass().getName(), sourceValue.getClass().getName()));
+          }
+          target.put(key, sourceValue);
+        }
+      } else {
+        // Key does not exist in target, add it
+        target.put(key, sourceValue);
+      }
+    }
+  }
+
+  private Optional<Map<String, String>> getTimeoutHeader(HttpOptions httpOptionsToApply) {
+    if (httpOptionsToApply.timeout().isPresent()) {
+      int timeoutInSeconds = (int) Math.ceil((double) httpOptionsToApply.timeout().get() / 1000.0);
+      // TODO(b/329147724): Document the usage of X-Server-Timeout header.
+      return Optional.of(ImmutableMap.of("X-Server-Timeout", Integer.toString(timeoutInSeconds)));
+    }
+    return Optional.empty();
+  }
+
+  /**
+   * Merges two user agent values, handling a special case for vertex-genai-modules.
+   *
+   * <p>Example:
+   * <li>val1 = google-genai-sdk/1.55.0 gl-java/22.0.2
+   * <li>val2 = vertex-genai-modules/1.55.0
+   * <li>Result: google-genai-sdk/1.55.0+vertex-genai-modules/1.2.3 gl-java/22.0.2
+   *
+   * @param val1 The first value.
+   * @param val2 The second value.
+   * @return The merged user agent value.
+   */
+  private String mergeUserAgentValues(String val1, String val2) {
+    String extensionRegex = "^vertex-genai-modules/[^ ]+.*";
+    boolean val1Matches = val1.matches(extensionRegex);
+    boolean val2Matches = val2.matches(extensionRegex);
+
+    if (val1Matches || val2Matches) {
+      String extensionHeader = val1Matches ? val1 : val2;
+      String baseHeader = val1Matches ? val2 : val1;
+
+      // Find google-genai-sdk/x.y.z in baseHeader
+      if (baseHeader.contains("google-genai-sdk/")) {
+        // $1 refers to the matched (google-genai-sdk/[^ ]+) group
+        return baseHeader.replaceFirst("(google-genai-sdk/[^ ]+)", "$1+" + extensionHeader);
+      }
+    }
+    return val1 + " " + val2;
+  }
+
+  /**
+   * Merges the http options to the client's http options.
+   *
+   * @param httpOptionsToApply the http options to apply
+   * @return the merged http options
+   */
+  HttpOptions mergeHttpOptions(HttpOptions httpOptionsToApply) {
+    if (httpOptionsToApply == null) {
+      return this.httpOptions;
+    }
+    HttpOptions.Builder mergedHttpOptionsBuilder = this.httpOptions.toBuilder();
+
+    httpOptionsToApply.baseUrl().ifPresent(mergedHttpOptionsBuilder::baseUrl);
+    httpOptionsToApply.baseUrlResourceScope().ifPresent(mergedHttpOptionsBuilder::baseUrlResourceScope);
+    httpOptionsToApply.apiVersion().ifPresent(mergedHttpOptionsBuilder::apiVersion);
+    httpOptionsToApply.timeout().ifPresent(mergedHttpOptionsBuilder::timeout);
+    httpOptionsToApply.extraBody().ifPresent(mergedHttpOptionsBuilder::extraBody);
+    httpOptionsToApply.retryOptions().ifPresent(mergedHttpOptionsBuilder::retryOptions);
+
+    if (httpOptionsToApply.headers().isPresent()) {
+      Stream<Map.Entry<String, String>> headersStream =
+          Stream.concat(
+              Stream.concat(
+                  this.httpOptions.headers().orElse(ImmutableMap.of()).entrySet().stream(),
+                  getTimeoutHeader(httpOptionsToApply)
+                      .orElse(ImmutableMap.of())
+                      .entrySet()
+                      .stream()),
+              httpOptionsToApply.headers().orElse(ImmutableMap.of()).entrySet().stream());
+      final Map<String, String> mergedHeaders = new HashMap<>();
+      headersStream.forEach(
+          entry ->
+              mergedHeaders.merge(
+                  entry.getKey(),
+                  entry.getValue(),
+                  (val1, val2) -> {
+                    if (entry.getKey().equals("user-agent")
+                        || entry.getKey().equals("x-goog-api-client")) {
+                      return mergeUserAgentValues(val1, val2);
+                    }
+                    return val2;
+                  }));
+      mergedHttpOptionsBuilder.headers(ImmutableMap.copyOf(mergedHeaders));
+    }
+
+    return mergedHttpOptionsBuilder.build();
+  }
+
+  static HttpOptions defaultHttpOptions(
+      boolean vertexAI,
+      Optional<String> location,
+      Optional<String> apiKey,
+      Optional<String> customBaseUrl,
+      Optional<String> initBaseUrl) {
     ImmutableMap.Builder<String, String> defaultHeaders = ImmutableMap.builder();
     defaultHeaders.put("Content-Type", "application/json");
     defaultHeaders.put("user-agent", libraryVersion());
@@ -199,25 +744,167 @@ abstract class ApiClient {
     HttpOptions.Builder defaultHttpOptionsBuilder =
         HttpOptions.builder().headers(defaultHeaders.build());
 
-    if (vertexAI && location.isPresent()) {
-      defaultHttpOptionsBuilder
-          .baseUrl(
-              location.get().equalsIgnoreCase("global")
-                  ? "https://aiplatform.googleapis.com/"
-                  : String.format("https://%s-aiplatform.googleapis.com/", location.get()))
-          .apiVersion("v1beta1");
-    } else if (vertexAI && !location.isPresent()) {
-      throw new IllegalArgumentException("Location must be provided for Vertex AI APIs.");
+    ImmutableMap<String, String> defaultEnvironmentVariables = defaultEnvironmentVariables();
+    if (vertexAI) {
+      defaultHttpOptionsBuilder.apiVersion("v1beta1");
+      String defaultBaseUrl =
+          vertexBaseUrl.orElseGet(() -> defaultEnvironmentVariables.get("vertexBaseUrl"));
+      if (defaultBaseUrl != null) {
+        defaultHttpOptionsBuilder.baseUrl(defaultBaseUrl);
+      } else if (initBaseUrl.isPresent()) {
+        defaultHttpOptionsBuilder.baseUrl(initBaseUrl.get());
+      } else if (customBaseUrl.isPresent()
+          && !customBaseUrl.get().endsWith(".googleapis.com")
+          && !(location.isPresent() || apiKey.isPresent())) {
+        defaultHttpOptionsBuilder.baseUrl(customBaseUrl.get());
+      } else if (apiKey.isPresent() || location.get().equalsIgnoreCase("global")) {
+        defaultHttpOptionsBuilder.baseUrl("https://aiplatform.googleapis.com");
+      } else if (MULTI_REGIONAL_LOCATIONS.contains(location.get())) {
+        defaultHttpOptionsBuilder.baseUrl(
+            String.format("https://aiplatform.%s.rep.googleapis.com", location.get()));
+      } else {
+        defaultHttpOptionsBuilder.baseUrl(
+            String.format("https://%s-aiplatform.googleapis.com", location.get()));
+      }
     } else {
-      defaultHttpOptionsBuilder
-          .baseUrl("https://generativelanguage.googleapis.com/")
-          .apiVersion("v1beta");
+      defaultHttpOptionsBuilder.apiVersion("v1beta");
+      String defaultBaseUrl =
+          geminiBaseUrl.orElseGet(() -> defaultEnvironmentVariables.get("geminiBaseUrl"));
+      if (defaultBaseUrl != null) {
+        defaultHttpOptionsBuilder.baseUrl(defaultBaseUrl);
+      } else {
+        defaultHttpOptionsBuilder.baseUrl("https://generativelanguage.googleapis.com");
+      }
     }
+
     return defaultHttpOptionsBuilder.build();
   }
 
-  GoogleCredentials defaultCredentials() throws IOException {
-    return GoogleCredentials.getApplicationDefault()
-        .createScoped("https://www.googleapis.com/auth/cloud-platform");
+  boolean shouldPrependVertexProjectPath(
+      String httpMethod, String path, HttpOptions httpOptions) {
+    if (httpOptions.baseUrlResourceScope().isPresent()
+        && httpOptions.baseUrl().isPresent()
+        && httpOptions.baseUrlResourceScope().get().knownEnum() == Known.COLLECTION) {
+      return false;
+    }
+    if (this.apiKey.isPresent()) {
+      return false;
+    }
+    if (!this.vertexAI) {
+      return false;
+    }
+    if (path.startsWith("projects/")) {
+      return false;
+    }
+    // These paths are used by Vertex's models.get and models.list calls. For base models Vertex
+    // does not accept a project/location prefix (for tuned model the prefix is required).
+    if (httpMethod.equals("GET") && path.startsWith("publishers/google/models")) {
+      return false;
+    }
+    return true;
+  }
+
+  GoogleCredentials defaultCredentials() {
+    try {
+      return GoogleCredentials.getApplicationDefault()
+          .createScoped("https://www.googleapis.com/auth/cloud-platform");
+    } catch (IOException e) {
+      throw new GenAiIOException(
+          "Failed to get application default credentials, please explicitly provide credentials.",
+          e);
+    }
+  }
+
+  /** Returns the API key from defaultEnvironmentVariables. */
+  static String getApiKeyFromEnv() {
+
+    ImmutableMap<String, String> environmentVariables = defaultEnvironmentVariables();
+
+    String googleApiKey = environmentVariables.get("googleApiKey");
+    if (googleApiKey != null && googleApiKey.isEmpty()) {
+      googleApiKey = null;
+    }
+    String geminiApiKey = environmentVariables.get("geminiApiKey");
+    if (geminiApiKey != null && geminiApiKey.isEmpty()) {
+      geminiApiKey = null;
+    }
+    if (googleApiKey != null && geminiApiKey != null) {
+      logger.warning("Both GOOGLE_API_KEY and GEMINI_API_KEY are set. Using GOOGLE_API_KEY.");
+    }
+    if (googleApiKey != null) {
+      return googleApiKey;
+    }
+    return geminiApiKey;
+  }
+
+  /**
+   * Returns the default environment variables for the client. Supported environment variables:
+   *
+   * <ul>
+   *   <li>googleApiKey -> GOOGLE_API_KEY environment variable.
+   *   <li>geminiApiKey -> GEMINI_API_KEY environment variable.
+   *   <li>project -> GOOGLE_CLOUD_PROJECT: Project ID for Vertex AI APIs.
+   *   <li>location -> GOOGLE_CLOUD_LOCATION: Location for Vertex AI APIs.
+   *   <li>vertexAI -> GOOGLE_GENAI_USE_VERTEXAI: Whether to use Vertex AI APIs(true or false).
+   *   <li>geminiBaseUrl -> GOOGLE_GEMINI_BASE_URL: Base URL for Gemini APIs.
+   *   <li>vertexBaseUrl -> GOOGLE_VERTEX_BASE_URL: Base URL for Vertex AI APIs.
+   * </ul>
+   */
+  public static ImmutableMap<String, String> defaultEnvironmentVariables() {
+    ImmutableMap.Builder<String, String> mapBuilder = ImmutableMap.builder();
+    String value;
+    value = System.getenv("GOOGLE_API_KEY");
+    if (value != null && !value.isEmpty()) {
+      mapBuilder.put("googleApiKey", value);
+    }
+    value = System.getenv("GEMINI_API_KEY");
+    if (value != null && !value.isEmpty()) {
+      mapBuilder.put("geminiApiKey", value);
+    }
+    value = System.getenv("GOOGLE_CLOUD_PROJECT");
+    if (value != null && !value.isEmpty()) {
+      mapBuilder.put("project", value);
+    }
+    value = System.getenv("GOOGLE_CLOUD_LOCATION");
+    if (value != null && !value.isEmpty()) {
+      mapBuilder.put("location", value);
+    }
+    value = System.getenv("GOOGLE_GENAI_USE_VERTEXAI");
+    if (value != null && !value.isEmpty()) {
+      mapBuilder.put("vertexAI", value);
+    }
+    value = System.getenv("GOOGLE_GENAI_USE_ENTERPRISE");
+    if (value != null && !value.isEmpty()) {
+      mapBuilder.put("enterprise", value);
+    }
+    value = System.getenv("GOOGLE_GEMINI_BASE_URL");
+    if (value != null && !value.isEmpty()) {
+      mapBuilder.put("geminiBaseUrl", value);
+    }
+    value = System.getenv("GOOGLE_VERTEX_BASE_URL");
+    if (value != null && !value.isEmpty()) {
+      mapBuilder.put("vertexBaseUrl", value);
+    }
+    return mapBuilder.buildOrThrow();
+  }
+
+  /** Overrides the base URLs for the Gemini API and/or Vertex AI API. */
+  public static void setDefaultBaseUrls(
+      Optional<String> geminiBaseUrl, Optional<String> vertexBaseUrl) {
+    ApiClient.geminiBaseUrl = geminiBaseUrl;
+    ApiClient.vertexBaseUrl = vertexBaseUrl;
+  }
+
+  @Override
+  public void close() {
+    try {
+      httpClient().dispatcher().executorService().shutdown();
+      httpClient().connectionPool().evictAll();
+      if (httpClient().cache() != null) {
+        httpClient().cache().close();
+      }
+    } catch (IOException e) {
+      throw new GenAiIOException("Failed to close the client.", e);
+    }
   }
 }

@@ -22,6 +22,7 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.google.auto.value.AutoValue;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.genai.JsonSerializable;
 import java.util.Optional;
 
@@ -31,7 +32,7 @@ import java.util.Optional;
 public abstract class ControlReferenceConfig extends JsonSerializable {
   /** The type of control reference image to use. */
   @JsonProperty("controlType")
-  public abstract Optional<String> controlType();
+  public abstract Optional<ControlReferenceType> controlType();
 
   /**
    * Defaults to False. When set to True, the control image will be computed by the model based on
@@ -41,6 +42,7 @@ public abstract class ControlReferenceConfig extends JsonSerializable {
   public abstract Optional<Boolean> enableControlImageComputation();
 
   /** Instantiates a builder for ControlReferenceConfig. */
+  @ExcludeFromGeneratedCoverageReport
   public static Builder builder() {
     return new AutoValue_ControlReferenceConfig.Builder();
   }
@@ -57,16 +59,69 @@ public abstract class ControlReferenceConfig extends JsonSerializable {
       return new AutoValue_ControlReferenceConfig.Builder();
     }
 
+    /**
+     * Setter for controlType.
+     *
+     * <p>controlType: The type of control reference image to use.
+     */
     @JsonProperty("controlType")
-    public abstract Builder controlType(String controlType);
+    public abstract Builder controlType(ControlReferenceType controlType);
 
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder controlType(Optional<ControlReferenceType> controlType);
+
+    /** Clears the value of controlType field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearControlType() {
+      return controlType(Optional.empty());
+    }
+
+    /**
+     * Setter for controlType given a known enum.
+     *
+     * <p>controlType: The type of control reference image to use.
+     */
+    @CanIgnoreReturnValue
+    public Builder controlType(ControlReferenceType.Known knownType) {
+      return controlType(new ControlReferenceType(knownType));
+    }
+
+    /**
+     * Setter for controlType given a string.
+     *
+     * <p>controlType: The type of control reference image to use.
+     */
+    @CanIgnoreReturnValue
+    public Builder controlType(String controlType) {
+      return controlType(new ControlReferenceType(controlType));
+    }
+
+    /**
+     * Setter for enableControlImageComputation.
+     *
+     * <p>enableControlImageComputation: Defaults to False. When set to True, the control image will
+     * be computed by the model based on the control type. When set to False, the control image must
+     * be provided by the user.
+     */
     @JsonProperty("enableControlImageComputation")
     public abstract Builder enableControlImageComputation(boolean enableControlImageComputation);
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder enableControlImageComputation(Optional<Boolean> enableControlImageComputation);
+
+    /** Clears the value of enableControlImageComputation field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearEnableControlImageComputation() {
+      return enableControlImageComputation(Optional.empty());
+    }
 
     public abstract ControlReferenceConfig build();
   }
 
   /** Deserializes a JSON string to a ControlReferenceConfig object. */
+  @ExcludeFromGeneratedCoverageReport
   public static ControlReferenceConfig fromJson(String jsonString) {
     return JsonSerializable.fromJsonString(jsonString, ControlReferenceConfig.class);
   }

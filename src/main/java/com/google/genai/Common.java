@@ -19,16 +19,51 @@ package com.google.genai;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.google.api.core.InternalApi;
+import com.google.genai.errors.GenAiIOException;
+import com.google.genai.types.HttpOptions;
+import java.io.UnsupportedEncodingException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.StringJoiner;
 import org.jspecify.annotations.Nullable;
 
 /** Common utility methods for the GenAI SDK. */
+@InternalApi
 public final class Common {
 
   private Common() {}
+
+  /** A class that holds the path, body, and http options of an API request. */
+  public static class BuiltRequest {
+    final String path;
+    final String body;
+    final Optional<HttpOptions> httpOptions;
+
+    /** Constructor for BuiltRequest. */
+    public BuiltRequest(String path, String body, Optional<HttpOptions> httpOptions) {
+      this.path = path;
+      this.body = body;
+      this.httpOptions = httpOptions;
+    }
+
+    public String body() {
+      return body;
+    }
+
+    public String path() {
+      return path;
+    }
+
+    public Optional<HttpOptions> httpOptions() {
+      return httpOptions;
+    }
+  }
 
   /**
    * Sets the value of an object by a path.
@@ -40,7 +75,7 @@ public final class Common {
    * <p>setValueByPath({'a': {'b':[{'c': v1}, {'c': v2}]}}, ['a', 'b[]', 'd'], v3) -> {'a': {'b':
    * [{'c': v1, 'd': v3}, {'c': v2,'d': v3}]}}
    */
-  static void setValueByPath(ObjectNode jsonObject, String[] path, Object value) {
+  public static void setValueByPath(ObjectNode jsonObject, String[] path, Object value) {
     if (path == null || path.length == 0) {
       throw new IllegalArgumentException("Path cannot be empty.");
     }
@@ -96,7 +131,14 @@ public final class Common {
       }
     }
 
-    currentObject.put(path[path.length - 1], JsonSerializable.toJsonNode(value));
+    String keyToSet = path[path.length - 1];
+    if (keyToSet.equals("_self") && value instanceof ObjectNode) {
+      ObjectNode sourceNode = (ObjectNode) value;
+      currentObject.setAll(sourceNode);
+    } else {
+      JsonNode valueNode = JsonSerializable.toJsonNode(value);
+      Transformers.updateJsonNode(currentObject, keyToSet, valueNode);
+    }
   }
 
   /**
@@ -106,9 +148,21 @@ public final class Common {
    *
    * <p>getValueByPath({'a': {'b': [{'c': v1}, {'c': v2}]}}, ['a', 'b[]', 'c']) -> [v1, v2]
    */
-  static @Nullable Object getValueByPath(JsonNode object, String[] keys) {
+  public static @Nullable Object getValueByPath(JsonNode object, String[] keys) {
+    return getValueByPath(object, keys, null);
+  }
+
+  /**
+   * Gets the value of an object by a path, returning a default value if the path does not exist.
+   *
+   * <p>getValueByPath({'a': {'b': v}}, ['a', 'b'], 'default') -> v
+   *
+   * <p>getValueByPath({'a': {'c': v}}, ['a', 'b'], 'default') -> 'default'
+   */
+  public static @Nullable Object getValueByPath(
+      JsonNode object, String[] keys, @Nullable Object defaultValue) {
     if (object == null || keys == null) {
-      return null;
+      return defaultValue;
     }
     if (keys.length == 1 && keys[0].equals("_self")) {
       return object;
@@ -119,7 +173,7 @@ public final class Common {
       String key = keys[i];
 
       if (currentObject == null) {
-        return null;
+        return defaultValue;
       }
 
       if (key.endsWith("[]")) {
@@ -131,17 +185,19 @@ public final class Common {
           if (keys.length - 1 == i) {
             return arrayNode;
           }
-          ArrayNode result = JsonSerializable.objectMapper.createArrayNode();
+          ArrayNode result = JsonSerializable.objectMapper().createArrayNode();
           for (JsonNode element : arrayNode) {
             JsonNode node =
-                (JsonNode) getValueByPath(element, Arrays.copyOfRange(keys, i + 1, keys.length));
+                (JsonNode)
+                    getValueByPath(
+                        element, Arrays.copyOfRange(keys, i + 1, keys.length), defaultValue);
             if (node != null) {
               result.add(node);
             }
           }
           return result;
         } else {
-          return null;
+          return defaultValue;
         }
       } else if (key.endsWith("[0]")) {
         String keyName = key.substring(0, key.length() - 3);
@@ -151,13 +207,13 @@ public final class Common {
             && ((ArrayNode) ((ObjectNode) currentObject).get(keyName)).size() > 0) {
           currentObject = ((ArrayNode) ((ObjectNode) currentObject).get(keyName)).get(0);
         } else {
-          return null;
+          return defaultValue;
         }
       } else {
         if (currentObject.isObject() && ((ObjectNode) currentObject).has(key)) {
           currentObject = ((ObjectNode) currentObject).get(key);
         } else {
-          return null;
+          return defaultValue;
         }
       }
     }
@@ -165,7 +221,11 @@ public final class Common {
     return currentObject;
   }
 
-  static String formatMap(String template, JsonNode data) {
+  public static String formatMap(String template, JsonNode data) {
+    if (data == null) {
+      return template;
+    }
+
     Iterator<Map.Entry<String, JsonNode>> fields = data.fields();
     while (fields.hasNext()) {
       Map.Entry<String, JsonNode> field = fields.next();
@@ -178,7 +238,7 @@ public final class Common {
     return template;
   }
 
-  static boolean isZero(Object obj) {
+  public static boolean isZero(Object obj) {
     if (obj == null) {
       return true;
     }
@@ -195,5 +255,195 @@ public final class Common {
     }
 
     return false;
+  }
+
+  /**
+   * Converts a Jackson ObjectNode into a URL-encoded query string. Assumes values are simple types
+   * (text, number, boolean, or null) that can be represented as a single string.
+   *
+   * @param paramsNode The ObjectNode containing the parameters to encode.
+   * @return A URL-encoded string (e.g., "key1=value1&key2=value2").
+   */
+  public static String urlEncode(ObjectNode paramsNode) {
+    if (paramsNode == null || paramsNode.size() == 0) {
+      return "";
+    }
+
+    StringJoiner queryBuilder = new StringJoiner("&");
+    String utf8 = StandardCharsets.UTF_8.name();
+
+    try {
+      Iterator<Map.Entry<String, JsonNode>> fields = paramsNode.fields();
+      while (fields.hasNext()) {
+        Map.Entry<String, JsonNode> entry = fields.next();
+        String encodedKey = URLEncoder.encode(entry.getKey(), utf8);
+        JsonNode valueNode = entry.getValue();
+
+        if (valueNode.isNull()) {
+          queryBuilder.add(encodedKey + "=");
+        } else {
+          // In python(and replay files), "*" is encoded as "%2A" although it is not required.
+          // So we keep the same behavior here.
+          String encodedValue = URLEncoder.encode(valueNode.asText(""), utf8).replace("*", "%2A");
+          queryBuilder.add(encodedKey + "=" + encodedValue);
+        }
+      }
+    } catch (UnsupportedEncodingException e) {
+      throw new GenAiIOException("UTF-8 encoding not supported", e);
+    }
+    return queryBuilder.toString();
+  }
+
+  /** Converts a snake_case string to camelCase. */
+  public static String snakeToCamel(String str) {
+    if (str == null || str.isEmpty()) {
+      return str;
+    }
+
+    StringBuilder sb = new StringBuilder();
+    boolean capitalizeNext = false;
+    for (char c : str.toCharArray()) {
+      if (c == '_') {
+        capitalizeNext = true;
+      } else {
+        sb.append(capitalizeNext ? Character.toUpperCase(c) : c);
+        capitalizeNext = false;
+      }
+    }
+    return sb.toString();
+  }
+
+  /**
+   * Moves values from source paths to destination paths.
+   *
+   * <p>Example: moveValueByPath( {'requests': [{'content': v1}, {'content': v2}]}, {'requests[].*':
+   * 'requests[].request.*'} ) -> {'requests': [{'request': {'content': v1}}, {'request':
+   * {'content': v2}}]}
+   */
+  public static void moveValueByPath(JsonNode data, Map<String, String> paths) {
+    if (data == null || paths == null) {
+      return;
+    }
+
+    for (Map.Entry<String, String> entry : paths.entrySet()) {
+      String sourcePath = entry.getKey();
+      String destPath = entry.getValue();
+
+      String[] sourceKeys = sourcePath.split("\\.");
+      String[] destKeys = destPath.split("\\.");
+
+      // Determine keys to exclude from wildcard to avoid cyclic references
+      java.util.Set<String> excludeKeys = new java.util.HashSet<>();
+      int wildcardIdx = -1;
+
+      for (int i = 0; i < sourceKeys.length; i++) {
+        if (sourceKeys[i].equals("*")) {
+          wildcardIdx = i;
+          break;
+        }
+      }
+
+      if (wildcardIdx != -1 && destKeys.length > wildcardIdx) {
+        // Extract the intermediate key between source and dest paths
+        // Example: source=['requests[]', '*'], dest=['requests[]', 'request', '*']
+        // We want to exclude 'request'
+        for (int i = wildcardIdx; i < destKeys.length; i++) {
+          String key = destKeys[i];
+          if (!key.equals("*") && !key.endsWith("[]") && !key.endsWith("[0]")) {
+            excludeKeys.add(key);
+          }
+        }
+      }
+
+      // Move values recursively
+      moveValueRecursive(data, sourceKeys, destKeys, 0, excludeKeys);
+    }
+  }
+
+  /**
+   * Recursively moves values from source path to destination path.
+   *
+   * @param data The current node being processed
+   * @param sourceKeys The source path keys
+   * @param destKeys The destination path keys
+   * @param keyIdx The current index in the key arrays
+   * @param excludeKeys Keys to exclude when processing wildcards
+   */
+  public static void moveValueRecursive(
+      JsonNode data,
+      String[] sourceKeys,
+      String[] destKeys,
+      int keyIdx,
+      java.util.Set<String> excludeKeys) {
+    if (keyIdx >= sourceKeys.length || data == null) {
+      return;
+    }
+
+    String key = sourceKeys[keyIdx];
+
+    if (key.endsWith("[]")) {
+      // Handle array iteration
+      String keyName = key.substring(0, key.length() - 2);
+      if (data.isObject()
+          && ((ObjectNode) data).has(keyName)
+          && ((ObjectNode) data).get(keyName).isArray()) {
+        ArrayNode arrayNode = (ArrayNode) ((ObjectNode) data).get(keyName);
+        for (JsonNode item : arrayNode) {
+          moveValueRecursive(item, sourceKeys, destKeys, keyIdx + 1, excludeKeys);
+        }
+      }
+    } else if (key.equals("*")) {
+      // Handle wildcard - move all fields
+      if (data.isObject()) {
+        ObjectNode objectNode = (ObjectNode) data;
+
+        // Get all keys to move (excluding specified keys)
+        java.util.List<String> keysToMove = new java.util.ArrayList<>();
+        Iterator<String> fieldNames = objectNode.fieldNames();
+        while (fieldNames.hasNext()) {
+          String fieldName = fieldNames.next();
+          if (!fieldName.startsWith("_") && !excludeKeys.contains(fieldName)) {
+            keysToMove.add(fieldName);
+          }
+        }
+
+        // Collect values to move
+        java.util.Map<String, JsonNode> valuesToMove = new java.util.HashMap<>();
+        for (String k : keysToMove) {
+          valuesToMove.put(k, objectNode.get(k));
+        }
+
+        // Set values at destination
+        for (Map.Entry<String, JsonNode> entry : valuesToMove.entrySet()) {
+          String k = entry.getKey();
+          JsonNode v = entry.getValue();
+
+          // Build destination keys with the field name
+          java.util.List<String> newDestKeysList = new java.util.ArrayList<>();
+          for (int i = keyIdx; i < destKeys.length; i++) {
+            String dk = destKeys[i];
+            if (dk.equals("*")) {
+              newDestKeysList.add(k);
+            } else {
+              newDestKeysList.add(dk);
+            }
+          }
+
+          String[] newDestKeys = newDestKeysList.toArray(new String[0]);
+          setValueByPath(objectNode, newDestKeys, v);
+        }
+
+        // Delete from source
+        for (String k : keysToMove) {
+          objectNode.remove(k);
+        }
+      }
+    } else {
+      // Navigate to next level
+      if (data.isObject() && ((ObjectNode) data).has(key)) {
+        JsonNode nextNode = ((ObjectNode) data).get(key);
+        moveValueRecursive(nextNode, sourceKeys, destKeys, keyIdx + 1, excludeKeys);
+      }
+    }
   }
 }

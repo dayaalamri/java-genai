@@ -22,6 +22,7 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.google.auto.value.AutoValue;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.genai.JsonSerializable;
 import java.util.Optional;
 
@@ -55,6 +56,7 @@ public abstract class ControlReferenceImage extends JsonSerializable implements 
   public abstract Optional<ControlReferenceConfig> config();
 
   /** Instantiates a builder for ControlReferenceImage. */
+  @ExcludeFromGeneratedCoverageReport
   public static Builder builder() {
     return new AutoValue_ControlReferenceImage.Builder();
   }
@@ -71,22 +73,103 @@ public abstract class ControlReferenceImage extends JsonSerializable implements 
       return new AutoValue_ControlReferenceImage.Builder();
     }
 
+    /**
+     * Setter for referenceImage.
+     *
+     * <p>referenceImage: The reference image for the editing operation.
+     */
     @JsonProperty("referenceImage")
     public abstract Builder referenceImage(Image referenceImage);
 
+    /**
+     * Setter for referenceImage builder.
+     *
+     * <p>referenceImage: The reference image for the editing operation.
+     */
+    @CanIgnoreReturnValue
+    public Builder referenceImage(Image.Builder referenceImageBuilder) {
+      return referenceImage(referenceImageBuilder.build());
+    }
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder referenceImage(Optional<Image> referenceImage);
+
+    /** Clears the value of referenceImage field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearReferenceImage() {
+      return referenceImage(Optional.empty());
+    }
+
+    /**
+     * Setter for referenceId.
+     *
+     * <p>referenceId: The id of the reference image.
+     */
     @JsonProperty("referenceId")
     public abstract Builder referenceId(Integer referenceId);
 
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder referenceId(Optional<Integer> referenceId);
+
+    /** Clears the value of referenceId field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearReferenceId() {
+      return referenceId(Optional.empty());
+    }
+
+    /**
+     * Setter for referenceType.
+     *
+     * <p>referenceType: The type of the reference image. Only set by the SDK.
+     */
     @JsonProperty("referenceType")
     public abstract Builder referenceType(String referenceType);
 
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder referenceType(Optional<String> referenceType);
+
+    /** Clears the value of referenceType field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearReferenceType() {
+      return referenceType(Optional.empty());
+    }
+
+    /**
+     * Setter for config.
+     *
+     * <p>config: Configuration for the control reference image.
+     */
     @JsonProperty("config")
     public abstract Builder config(ControlReferenceConfig config);
+
+    /**
+     * Setter for config builder.
+     *
+     * <p>config: Configuration for the control reference image.
+     */
+    @CanIgnoreReturnValue
+    public Builder config(ControlReferenceConfig.Builder configBuilder) {
+      return config(configBuilder.build());
+    }
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder config(Optional<ControlReferenceConfig> config);
+
+    /** Clears the value of config field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearConfig() {
+      return config(Optional.empty());
+    }
 
     public abstract ControlReferenceImage build();
   }
 
   /** Deserializes a JSON string to a ControlReferenceImage object. */
+  @ExcludeFromGeneratedCoverageReport
   public static ControlReferenceImage fromJson(String jsonString) {
     return JsonSerializable.fromJsonString(jsonString, ControlReferenceImage.class);
   }

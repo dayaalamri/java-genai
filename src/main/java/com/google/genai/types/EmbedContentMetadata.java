@@ -22,18 +22,23 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.google.auto.value.AutoValue;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.genai.JsonSerializable;
 import java.util.Optional;
 
-/** Request-level metadata for the Vertex Embed Content API. */
+/** Request-level metadata for the Gemini Enterprise Agent Platform Embed Content API. */
 @AutoValue
 @JsonDeserialize(builder = EmbedContentMetadata.Builder.class)
 public abstract class EmbedContentMetadata extends JsonSerializable {
-  /** Vertex API only. The total number of billable characters included in the request. */
+  /**
+   * Gemini Enterprise Agent Platform only. The total number of billable characters included in the
+   * request.
+   */
   @JsonProperty("billableCharacterCount")
   public abstract Optional<Integer> billableCharacterCount();
 
   /** Instantiates a builder for EmbedContentMetadata. */
+  @ExcludeFromGeneratedCoverageReport
   public static Builder builder() {
     return new AutoValue_EmbedContentMetadata.Builder();
   }
@@ -50,13 +55,30 @@ public abstract class EmbedContentMetadata extends JsonSerializable {
       return new AutoValue_EmbedContentMetadata.Builder();
     }
 
+    /**
+     * Setter for billableCharacterCount.
+     *
+     * <p>billableCharacterCount: Gemini Enterprise Agent Platform only. The total number of
+     * billable characters included in the request.
+     */
     @JsonProperty("billableCharacterCount")
     public abstract Builder billableCharacterCount(Integer billableCharacterCount);
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder billableCharacterCount(Optional<Integer> billableCharacterCount);
+
+    /** Clears the value of billableCharacterCount field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearBillableCharacterCount() {
+      return billableCharacterCount(Optional.empty());
+    }
 
     public abstract EmbedContentMetadata build();
   }
 
   /** Deserializes a JSON string to a EmbedContentMetadata object. */
+  @ExcludeFromGeneratedCoverageReport
   public static EmbedContentMetadata fromJson(String jsonString) {
     return JsonSerializable.fromJsonString(jsonString, EmbedContentMetadata.class);
   }

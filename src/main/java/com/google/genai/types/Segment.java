@@ -22,16 +22,26 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.google.auto.value.AutoValue;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.genai.JsonSerializable;
 import java.util.Optional;
 
-/** Segment of the content. */
+/** Segment of the content this support belongs to. */
 @AutoValue
 @JsonDeserialize(builder = Segment.Builder.class)
 public abstract class Segment extends JsonSerializable {
   /**
-   * Output only. End index in the given Part, measured in bytes. Offset from the start of the Part,
-   * exclusive, starting at zero.
+   * Output only. Start index in the given Part, measured in bytes.
+   *
+   * <p>Offset from the start of the Part, inclusive, starting at zero.
+   */
+  @JsonProperty("startIndex")
+  public abstract Optional<Integer> startIndex();
+
+  /**
+   * Output only. End index in the given Part, measured in bytes.
+   *
+   * <p>Offset from the start of the Part, exclusive, starting at zero.
    */
   @JsonProperty("endIndex")
   public abstract Optional<Integer> endIndex();
@@ -40,18 +50,12 @@ public abstract class Segment extends JsonSerializable {
   @JsonProperty("partIndex")
   public abstract Optional<Integer> partIndex();
 
-  /**
-   * Output only. Start index in the given Part, measured in bytes. Offset from the start of the
-   * Part, inclusive, starting at zero.
-   */
-  @JsonProperty("startIndex")
-  public abstract Optional<Integer> startIndex();
-
   /** Output only. The text corresponding to the segment from the response. */
   @JsonProperty("text")
   public abstract Optional<String> text();
 
   /** Instantiates a builder for Segment. */
+  @ExcludeFromGeneratedCoverageReport
   public static Builder builder() {
     return new AutoValue_Segment.Builder();
   }
@@ -68,22 +72,87 @@ public abstract class Segment extends JsonSerializable {
       return new AutoValue_Segment.Builder();
     }
 
-    @JsonProperty("endIndex")
-    public abstract Builder endIndex(Integer endIndex);
-
-    @JsonProperty("partIndex")
-    public abstract Builder partIndex(Integer partIndex);
-
+    /**
+     * Setter for startIndex.
+     *
+     * <p>startIndex: Output only. Start index in the given Part, measured in bytes.
+     *
+     * <p>Offset from the start of the Part, inclusive, starting at zero.
+     */
     @JsonProperty("startIndex")
     public abstract Builder startIndex(Integer startIndex);
 
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder startIndex(Optional<Integer> startIndex);
+
+    /** Clears the value of startIndex field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearStartIndex() {
+      return startIndex(Optional.empty());
+    }
+
+    /**
+     * Setter for endIndex.
+     *
+     * <p>endIndex: Output only. End index in the given Part, measured in bytes.
+     *
+     * <p>Offset from the start of the Part, exclusive, starting at zero.
+     */
+    @JsonProperty("endIndex")
+    public abstract Builder endIndex(Integer endIndex);
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder endIndex(Optional<Integer> endIndex);
+
+    /** Clears the value of endIndex field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearEndIndex() {
+      return endIndex(Optional.empty());
+    }
+
+    /**
+     * Setter for partIndex.
+     *
+     * <p>partIndex: Output only. The index of a Part object within its parent Content object.
+     */
+    @JsonProperty("partIndex")
+    public abstract Builder partIndex(Integer partIndex);
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder partIndex(Optional<Integer> partIndex);
+
+    /** Clears the value of partIndex field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearPartIndex() {
+      return partIndex(Optional.empty());
+    }
+
+    /**
+     * Setter for text.
+     *
+     * <p>text: Output only. The text corresponding to the segment from the response.
+     */
     @JsonProperty("text")
     public abstract Builder text(String text);
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder text(Optional<String> text);
+
+    /** Clears the value of text field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearText() {
+      return text(Optional.empty());
+    }
 
     public abstract Segment build();
   }
 
   /** Deserializes a JSON string to a Segment object. */
+  @ExcludeFromGeneratedCoverageReport
   public static Segment fromJson(String jsonString) {
     return JsonSerializable.fromJsonString(jsonString, Segment.class);
   }

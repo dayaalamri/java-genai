@@ -22,6 +22,7 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.google.auto.value.AutoValue;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.genai.JsonSerializable;
 import java.util.Optional;
 
@@ -34,6 +35,7 @@ public abstract class GoogleSearchRetrieval extends JsonSerializable {
   public abstract Optional<DynamicRetrievalConfig> dynamicRetrievalConfig();
 
   /** Instantiates a builder for GoogleSearchRetrieval. */
+  @ExcludeFromGeneratedCoverageReport
   public static Builder builder() {
     return new AutoValue_GoogleSearchRetrieval.Builder();
   }
@@ -50,13 +52,43 @@ public abstract class GoogleSearchRetrieval extends JsonSerializable {
       return new AutoValue_GoogleSearchRetrieval.Builder();
     }
 
+    /**
+     * Setter for dynamicRetrievalConfig.
+     *
+     * <p>dynamicRetrievalConfig: Specifies the dynamic retrieval configuration for the given
+     * source.
+     */
     @JsonProperty("dynamicRetrievalConfig")
     public abstract Builder dynamicRetrievalConfig(DynamicRetrievalConfig dynamicRetrievalConfig);
+
+    /**
+     * Setter for dynamicRetrievalConfig builder.
+     *
+     * <p>dynamicRetrievalConfig: Specifies the dynamic retrieval configuration for the given
+     * source.
+     */
+    @CanIgnoreReturnValue
+    public Builder dynamicRetrievalConfig(
+        DynamicRetrievalConfig.Builder dynamicRetrievalConfigBuilder) {
+      return dynamicRetrievalConfig(dynamicRetrievalConfigBuilder.build());
+    }
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder dynamicRetrievalConfig(
+        Optional<DynamicRetrievalConfig> dynamicRetrievalConfig);
+
+    /** Clears the value of dynamicRetrievalConfig field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearDynamicRetrievalConfig() {
+      return dynamicRetrievalConfig(Optional.empty());
+    }
 
     public abstract GoogleSearchRetrieval build();
   }
 
   /** Deserializes a JSON string to a GoogleSearchRetrieval object. */
+  @ExcludeFromGeneratedCoverageReport
   public static GoogleSearchRetrieval fromJson(String jsonString) {
     return JsonSerializable.fromJsonString(jsonString, GoogleSearchRetrieval.class);
   }

@@ -26,7 +26,9 @@
  *
  * <p>export GOOGLE_CLOUD_LOCATION=YOUR_LOCATION
  *
- * <p>1b. If you are using Gemini Developer AI, set an API key environment variable. You can find a
+ * <p>export GOOGLE_GENAI_USE_VERTEXAI=true
+ *
+ * <p>1b. If you are using Gemini Developer API, set an API key environment variable. You can find a
  * list of available API keys here: https://aistudio.google.com/app/apikey
  *
  * <p>export GOOGLE_API_KEY=YOUR_API_KEY
@@ -36,6 +38,7 @@
  * <p>mvn clean compile
  *
  * <p>mvn exec:java -Dexec.mainClass="com.google.genai.examples.GenerateContentWithResponseSchema"
+ * -Dexec.args="YOUR_MODEL_ID"
  */
 package com.google.genai.examples;
 
@@ -44,23 +47,53 @@ import com.google.genai.Client;
 import com.google.genai.types.GenerateContentConfig;
 import com.google.genai.types.GenerateContentResponse;
 import com.google.genai.types.Schema;
-import java.io.IOException;
-import org.apache.http.HttpException;
+import com.google.genai.types.Type;
 
 /**
  * GenerateContentWithResponseSchema generates a content and returns a json object by passing a
  * schema.
  */
-public class GenerateContentWithResponseSchema {
-  public static void main(String[] args) throws IOException, HttpException {
+public final class GenerateContentWithResponseSchema {
+  public static void main(String[] args) {
+    final String modelId;
+    if (args.length != 0) {
+      modelId = args[0];
+    } else {
+      modelId = Constants.GEMINI_MODEL_NAME;
+    }
+
+    // Instantiate the client. The client by default uses the Gemini Developer API. It gets the API
+    // key from the environment variable `GOOGLE_API_KEY`. Vertex AI API can be used by setting the
+    // environment variables `GOOGLE_CLOUD_LOCATION` and `GOOGLE_CLOUD_PROJECT`, as well as setting
+    // `GOOGLE_GENAI_USE_VERTEXAI` to "true".
+    //
+    // Note: Some services are only available in a specific API backend (Gemini or Vertex), you will
+    // get a `UnsupportedOperationException` if you try to use a service that is not available in
+    // the backend you are using.
     Client client = new Client();
+
+    if (client.vertexAI()) {
+      System.out.println("Using Vertex AI");
+    } else {
+      System.out.println("Using Gemini Developer API");
+    }
 
     Schema schema =
         Schema.builder()
-            .type("object")
-            .properties(
-                ImmutableMap.of(
-                    "name", Schema.builder().type("string").description("Your Name").build()))
+            .type(Type.Known.ARRAY)
+            .items(
+                Schema.builder()
+                    .type(Type.Known.OBJECT)
+                    .properties(
+                        ImmutableMap.of(
+                            "recipe_name",
+                            Schema.builder().type(Type.Known.STRING).build(),
+                            "ingredients",
+                            Schema.builder()
+                                .type(Type.Known.ARRAY)
+                                .items(Schema.builder().type(Type.Known.STRING))
+                                .build()))
+                    .required("recipe_name", "ingredients"))
             .build();
     GenerateContentConfig config =
         GenerateContentConfig.builder()
@@ -70,8 +103,10 @@ public class GenerateContentWithResponseSchema {
             .build();
 
     GenerateContentResponse response =
-        client.models.generateContent("gemini-2.0-flash-001", "Tell me your name", config);
+        client.models.generateContent(modelId, "List a few popular cookie recipes.", config);
 
     System.out.println("Response: " + response.text());
   }
+
+  private GenerateContentWithResponseSchema() {}
 }

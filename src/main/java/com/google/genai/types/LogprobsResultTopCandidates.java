@@ -18,23 +18,31 @@
 
 package com.google.genai.types;
 
+import static com.google.common.collect.ImmutableList.toImmutableList;
+
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.google.auto.value.AutoValue;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.genai.JsonSerializable;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
-/** Candidates with top log probabilities at each decoding step. */
+/**
+ * A list of the top candidate tokens and their log probabilities at each decoding step. This can be
+ * used to see what other tokens the model considered.
+ */
 @AutoValue
 @JsonDeserialize(builder = LogprobsResultTopCandidates.Builder.class)
 public abstract class LogprobsResultTopCandidates extends JsonSerializable {
-  /** Sorted by log probability in descending order. */
+  /** The list of candidate tokens, sorted by log probability in descending order. */
   @JsonProperty("candidates")
   public abstract Optional<List<LogprobsResultCandidate>> candidates();
 
   /** Instantiates a builder for LogprobsResultTopCandidates. */
+  @ExcludeFromGeneratedCoverageReport
   public static Builder builder() {
     return new AutoValue_LogprobsResultTopCandidates.Builder();
   }
@@ -51,13 +59,52 @@ public abstract class LogprobsResultTopCandidates extends JsonSerializable {
       return new AutoValue_LogprobsResultTopCandidates.Builder();
     }
 
+    /**
+     * Setter for candidates.
+     *
+     * <p>candidates: The list of candidate tokens, sorted by log probability in descending order.
+     */
     @JsonProperty("candidates")
     public abstract Builder candidates(List<LogprobsResultCandidate> candidates);
+
+    /**
+     * Setter for candidates.
+     *
+     * <p>candidates: The list of candidate tokens, sorted by log probability in descending order.
+     */
+    @CanIgnoreReturnValue
+    public Builder candidates(LogprobsResultCandidate... candidates) {
+      return candidates(Arrays.asList(candidates));
+    }
+
+    /**
+     * Setter for candidates builder.
+     *
+     * <p>candidates: The list of candidate tokens, sorted by log probability in descending order.
+     */
+    @CanIgnoreReturnValue
+    public Builder candidates(LogprobsResultCandidate.Builder... candidatesBuilders) {
+      return candidates(
+          Arrays.asList(candidatesBuilders).stream()
+              .map(LogprobsResultCandidate.Builder::build)
+              .collect(toImmutableList()));
+    }
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder candidates(Optional<List<LogprobsResultCandidate>> candidates);
+
+    /** Clears the value of candidates field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearCandidates() {
+      return candidates(Optional.empty());
+    }
 
     public abstract LogprobsResultTopCandidates build();
   }
 
   /** Deserializes a JSON string to a LogprobsResultTopCandidates object. */
+  @ExcludeFromGeneratedCoverageReport
   public static LogprobsResultTopCandidates fromJson(String jsonString) {
     return JsonSerializable.fromJsonString(jsonString, LogprobsResultTopCandidates.class);
   }

@@ -22,6 +22,7 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.google.auto.value.AutoValue;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.genai.JsonSerializable;
 import java.util.Optional;
 
@@ -30,17 +31,18 @@ import java.util.Optional;
 @JsonDeserialize(builder = ContentEmbeddingStatistics.Builder.class)
 public abstract class ContentEmbeddingStatistics extends JsonSerializable {
   /**
-   * Vertex API only. If the input text was truncated due to having a length longer than the allowed
-   * maximum input.
+   * Gemini Enterprise Agent Platform only. If the input text was truncated due to having a length
+   * longer than the allowed maximum input.
    */
   @JsonProperty("truncated")
   public abstract Optional<Boolean> truncated();
 
-  /** Vertex API only. Number of tokens of the input text. */
+  /** Gemini Enterprise Agent Platform only. Number of tokens of the input text. */
   @JsonProperty("tokenCount")
   public abstract Optional<Float> tokenCount();
 
   /** Instantiates a builder for ContentEmbeddingStatistics. */
+  @ExcludeFromGeneratedCoverageReport
   public static Builder builder() {
     return new AutoValue_ContentEmbeddingStatistics.Builder();
   }
@@ -57,16 +59,48 @@ public abstract class ContentEmbeddingStatistics extends JsonSerializable {
       return new AutoValue_ContentEmbeddingStatistics.Builder();
     }
 
+    /**
+     * Setter for truncated.
+     *
+     * <p>truncated: Gemini Enterprise Agent Platform only. If the input text was truncated due to
+     * having a length longer than the allowed maximum input.
+     */
     @JsonProperty("truncated")
     public abstract Builder truncated(boolean truncated);
 
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder truncated(Optional<Boolean> truncated);
+
+    /** Clears the value of truncated field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearTruncated() {
+      return truncated(Optional.empty());
+    }
+
+    /**
+     * Setter for tokenCount.
+     *
+     * <p>tokenCount: Gemini Enterprise Agent Platform only. Number of tokens of the input text.
+     */
     @JsonProperty("tokenCount")
     public abstract Builder tokenCount(Float tokenCount);
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder tokenCount(Optional<Float> tokenCount);
+
+    /** Clears the value of tokenCount field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearTokenCount() {
+      return tokenCount(Optional.empty());
+    }
 
     public abstract ContentEmbeddingStatistics build();
   }
 
   /** Deserializes a JSON string to a ContentEmbeddingStatistics object. */
+  @ExcludeFromGeneratedCoverageReport
   public static ContentEmbeddingStatistics fromJson(String jsonString) {
     return JsonSerializable.fromJsonString(jsonString, ContentEmbeddingStatistics.class);
   }

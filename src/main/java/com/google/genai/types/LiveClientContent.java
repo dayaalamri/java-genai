@@ -18,11 +18,15 @@
 
 package com.google.genai.types;
 
+import static com.google.common.collect.ImmutableList.toImmutableList;
+
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.google.auto.value.AutoValue;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.genai.JsonSerializable;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -55,6 +59,7 @@ public abstract class LiveClientContent extends JsonSerializable {
   public abstract Optional<Boolean> turnComplete();
 
   /** Instantiates a builder for LiveClientContent. */
+  @ExcludeFromGeneratedCoverageReport
   public static Builder builder() {
     return new AutoValue_LiveClientContent.Builder();
   }
@@ -71,16 +76,81 @@ public abstract class LiveClientContent extends JsonSerializable {
       return new AutoValue_LiveClientContent.Builder();
     }
 
+    /**
+     * Setter for turns.
+     *
+     * <p>turns: The content appended to the current conversation with the model.
+     *
+     * <p>For single-turn queries, this is a single instance. For multi-turn queries, this is a
+     * repeated field that contains conversation history and latest request.
+     */
     @JsonProperty("turns")
     public abstract Builder turns(List<Content> turns);
 
+    /**
+     * Setter for turns.
+     *
+     * <p>turns: The content appended to the current conversation with the model.
+     *
+     * <p>For single-turn queries, this is a single instance. For multi-turn queries, this is a
+     * repeated field that contains conversation history and latest request.
+     */
+    @CanIgnoreReturnValue
+    public Builder turns(Content... turns) {
+      return turns(Arrays.asList(turns));
+    }
+
+    /**
+     * Setter for turns builder.
+     *
+     * <p>turns: The content appended to the current conversation with the model.
+     *
+     * <p>For single-turn queries, this is a single instance. For multi-turn queries, this is a
+     * repeated field that contains conversation history and latest request.
+     */
+    @CanIgnoreReturnValue
+    public Builder turns(Content.Builder... turnsBuilders) {
+      return turns(
+          Arrays.asList(turnsBuilders).stream()
+              .map(Content.Builder::build)
+              .collect(toImmutableList()));
+    }
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder turns(Optional<List<Content>> turns);
+
+    /** Clears the value of turns field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearTurns() {
+      return turns(Optional.empty());
+    }
+
+    /**
+     * Setter for turnComplete.
+     *
+     * <p>turnComplete: If true, indicates that the server content generation should start with the
+     * currently accumulated prompt. Otherwise, the server will await additional messages before
+     * starting generation.
+     */
     @JsonProperty("turnComplete")
     public abstract Builder turnComplete(boolean turnComplete);
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder turnComplete(Optional<Boolean> turnComplete);
+
+    /** Clears the value of turnComplete field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearTurnComplete() {
+      return turnComplete(Optional.empty());
+    }
 
     public abstract LiveClientContent build();
   }
 
   /** Deserializes a JSON string to a LiveClientContent object. */
+  @ExcludeFromGeneratedCoverageReport
   public static LiveClientContent fromJson(String jsonString) {
     return JsonSerializable.fromJsonString(jsonString, LiveClientContent.class);
   }

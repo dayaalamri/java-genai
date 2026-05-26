@@ -22,11 +22,13 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.google.auto.value.AutoValue;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.genai.JsonSerializable;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
-/** The definition of the Rag resource. */
+/** The definition of the Rag resource. This data type is not supported in Gemini API. */
 @AutoValue
 @JsonDeserialize(builder = VertexRagStoreRagResource.Builder.class)
 public abstract class VertexRagStoreRagResource extends JsonSerializable {
@@ -42,6 +44,7 @@ public abstract class VertexRagStoreRagResource extends JsonSerializable {
   public abstract Optional<List<String>> ragFileIds();
 
   /** Instantiates a builder for VertexRagStoreRagResource. */
+  @ExcludeFromGeneratedCoverageReport
   public static Builder builder() {
     return new AutoValue_VertexRagStoreRagResource.Builder();
   }
@@ -58,16 +61,60 @@ public abstract class VertexRagStoreRagResource extends JsonSerializable {
       return new AutoValue_VertexRagStoreRagResource.Builder();
     }
 
+    /**
+     * Setter for ragCorpus.
+     *
+     * <p>ragCorpus: Optional. RagCorpora resource name. Format:
+     * `projects/{project}/locations/{location}/ragCorpora/{rag_corpus}`
+     */
     @JsonProperty("ragCorpus")
     public abstract Builder ragCorpus(String ragCorpus);
 
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder ragCorpus(Optional<String> ragCorpus);
+
+    /** Clears the value of ragCorpus field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearRagCorpus() {
+      return ragCorpus(Optional.empty());
+    }
+
+    /**
+     * Setter for ragFileIds.
+     *
+     * <p>ragFileIds: Optional. rag_file_id. The files should be in the same rag_corpus set in
+     * rag_corpus field.
+     */
     @JsonProperty("ragFileIds")
     public abstract Builder ragFileIds(List<String> ragFileIds);
+
+    /**
+     * Setter for ragFileIds.
+     *
+     * <p>ragFileIds: Optional. rag_file_id. The files should be in the same rag_corpus set in
+     * rag_corpus field.
+     */
+    @CanIgnoreReturnValue
+    public Builder ragFileIds(String... ragFileIds) {
+      return ragFileIds(Arrays.asList(ragFileIds));
+    }
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder ragFileIds(Optional<List<String>> ragFileIds);
+
+    /** Clears the value of ragFileIds field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearRagFileIds() {
+      return ragFileIds(Optional.empty());
+    }
 
     public abstract VertexRagStoreRagResource build();
   }
 
   /** Deserializes a JSON string to a VertexRagStoreRagResource object. */
+  @ExcludeFromGeneratedCoverageReport
   public static VertexRagStoreRagResource fromJson(String jsonString) {
     return JsonSerializable.fromJsonString(jsonString, VertexRagStoreRagResource.class);
   }

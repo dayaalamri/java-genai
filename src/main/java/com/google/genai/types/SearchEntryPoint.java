@@ -22,10 +22,11 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.google.auto.value.AutoValue;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.genai.JsonSerializable;
 import java.util.Optional;
 
-/** Google search entry point. */
+/** The entry point used to search for grounding sources. */
 @AutoValue
 @JsonDeserialize(builder = SearchEntryPoint.Builder.class)
 public abstract class SearchEntryPoint extends JsonSerializable {
@@ -33,11 +34,12 @@ public abstract class SearchEntryPoint extends JsonSerializable {
   @JsonProperty("renderedContent")
   public abstract Optional<String> renderedContent();
 
-  /** Optional. Base64 encoded JSON representing array of tuple. */
+  /** Optional. JSON representing array of tuples. */
   @JsonProperty("sdkBlob")
   public abstract Optional<byte[]> sdkBlob();
 
   /** Instantiates a builder for SearchEntryPoint. */
+  @ExcludeFromGeneratedCoverageReport
   public static Builder builder() {
     return new AutoValue_SearchEntryPoint.Builder();
   }
@@ -54,16 +56,48 @@ public abstract class SearchEntryPoint extends JsonSerializable {
       return new AutoValue_SearchEntryPoint.Builder();
     }
 
+    /**
+     * Setter for renderedContent.
+     *
+     * <p>renderedContent: Optional. Web content snippet that can be embedded in a web page or an
+     * app webview.
+     */
     @JsonProperty("renderedContent")
     public abstract Builder renderedContent(String renderedContent);
 
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder renderedContent(Optional<String> renderedContent);
+
+    /** Clears the value of renderedContent field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearRenderedContent() {
+      return renderedContent(Optional.empty());
+    }
+
+    /**
+     * Setter for sdkBlob.
+     *
+     * <p>sdkBlob: Optional. JSON representing array of tuples.
+     */
     @JsonProperty("sdkBlob")
     public abstract Builder sdkBlob(byte[] sdkBlob);
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder sdkBlob(Optional<byte[]> sdkBlob);
+
+    /** Clears the value of sdkBlob field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearSdkBlob() {
+      return sdkBlob(Optional.empty());
+    }
 
     public abstract SearchEntryPoint build();
   }
 
   /** Deserializes a JSON string to a SearchEntryPoint object. */
+  @ExcludeFromGeneratedCoverageReport
   public static SearchEntryPoint fromJson(String jsonString) {
     return JsonSerializable.fromJsonString(jsonString, SearchEntryPoint.class);
   }

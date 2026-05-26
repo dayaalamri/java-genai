@@ -22,6 +22,7 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.google.auto.value.AutoValue;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.genai.JsonSerializable;
 import java.util.Optional;
 
@@ -31,13 +32,14 @@ import java.util.Optional;
 public abstract class ModalityTokenCount extends JsonSerializable {
   /** The modality associated with this token count. */
   @JsonProperty("modality")
-  public abstract Optional<String> modality();
+  public abstract Optional<MediaModality> modality();
 
-  /** Number of tokens. */
+  /** The number of tokens counted for this modality. */
   @JsonProperty("tokenCount")
   public abstract Optional<Integer> tokenCount();
 
   /** Instantiates a builder for ModalityTokenCount. */
+  @ExcludeFromGeneratedCoverageReport
   public static Builder builder() {
     return new AutoValue_ModalityTokenCount.Builder();
   }
@@ -54,16 +56,67 @@ public abstract class ModalityTokenCount extends JsonSerializable {
       return new AutoValue_ModalityTokenCount.Builder();
     }
 
+    /**
+     * Setter for modality.
+     *
+     * <p>modality: The modality associated with this token count.
+     */
     @JsonProperty("modality")
-    public abstract Builder modality(String modality);
+    public abstract Builder modality(MediaModality modality);
 
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder modality(Optional<MediaModality> modality);
+
+    /** Clears the value of modality field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearModality() {
+      return modality(Optional.empty());
+    }
+
+    /**
+     * Setter for modality given a known enum.
+     *
+     * <p>modality: The modality associated with this token count.
+     */
+    @CanIgnoreReturnValue
+    public Builder modality(MediaModality.Known knownType) {
+      return modality(new MediaModality(knownType));
+    }
+
+    /**
+     * Setter for modality given a string.
+     *
+     * <p>modality: The modality associated with this token count.
+     */
+    @CanIgnoreReturnValue
+    public Builder modality(String modality) {
+      return modality(new MediaModality(modality));
+    }
+
+    /**
+     * Setter for tokenCount.
+     *
+     * <p>tokenCount: The number of tokens counted for this modality.
+     */
     @JsonProperty("tokenCount")
     public abstract Builder tokenCount(Integer tokenCount);
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder tokenCount(Optional<Integer> tokenCount);
+
+    /** Clears the value of tokenCount field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearTokenCount() {
+      return tokenCount(Optional.empty());
+    }
 
     public abstract ModalityTokenCount build();
   }
 
   /** Deserializes a JSON string to a ModalityTokenCount object. */
+  @ExcludeFromGeneratedCoverageReport
   public static ModalityTokenCount fromJson(String jsonString) {
     return JsonSerializable.fromJsonString(jsonString, ModalityTokenCount.class);
   }

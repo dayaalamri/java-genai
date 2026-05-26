@@ -21,12 +21,15 @@ package com.google.genai.types;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import com.google.api.core.InternalApi;
 import com.google.auto.value.AutoValue;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.genai.JsonSerializable;
 import java.util.Optional;
 
 /** The parameters for generating images. */
 @AutoValue
+@InternalApi
 @JsonDeserialize(builder = GenerateImagesParameters.Builder.class)
 public abstract class GenerateImagesParameters extends JsonSerializable {
   /**
@@ -45,6 +48,7 @@ public abstract class GenerateImagesParameters extends JsonSerializable {
   public abstract Optional<GenerateImagesConfig> config();
 
   /** Instantiates a builder for GenerateImagesParameters. */
+  @ExcludeFromGeneratedCoverageReport
   public static Builder builder() {
     return new AutoValue_GenerateImagesParameters.Builder();
   }
@@ -61,19 +65,76 @@ public abstract class GenerateImagesParameters extends JsonSerializable {
       return new AutoValue_GenerateImagesParameters.Builder();
     }
 
+    /**
+     * Setter for model.
+     *
+     * <p>model: ID of the model to use. For a list of models, see `Google models
+     * <https://cloud.google.com/vertex-ai/generative-ai/docs/learn/models>`_.
+     */
     @JsonProperty("model")
     public abstract Builder model(String model);
 
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder model(Optional<String> model);
+
+    /** Clears the value of model field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearModel() {
+      return model(Optional.empty());
+    }
+
+    /**
+     * Setter for prompt.
+     *
+     * <p>prompt: Text prompt that typically describes the images to output.
+     */
     @JsonProperty("prompt")
     public abstract Builder prompt(String prompt);
 
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder prompt(Optional<String> prompt);
+
+    /** Clears the value of prompt field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearPrompt() {
+      return prompt(Optional.empty());
+    }
+
+    /**
+     * Setter for config.
+     *
+     * <p>config: Configuration for generating images.
+     */
     @JsonProperty("config")
     public abstract Builder config(GenerateImagesConfig config);
+
+    /**
+     * Setter for config builder.
+     *
+     * <p>config: Configuration for generating images.
+     */
+    @CanIgnoreReturnValue
+    public Builder config(GenerateImagesConfig.Builder configBuilder) {
+      return config(configBuilder.build());
+    }
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder config(Optional<GenerateImagesConfig> config);
+
+    /** Clears the value of config field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearConfig() {
+      return config(Optional.empty());
+    }
 
     public abstract GenerateImagesParameters build();
   }
 
   /** Deserializes a JSON string to a GenerateImagesParameters object. */
+  @ExcludeFromGeneratedCoverageReport
   public static GenerateImagesParameters fromJson(String jsonString) {
     return JsonSerializable.fromJsonString(jsonString, GenerateImagesParameters.class);
   }

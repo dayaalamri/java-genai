@@ -26,51 +26,75 @@
  *
  * <p>export GOOGLE_CLOUD_LOCATION=YOUR_LOCATION
  *
- * <p>1b. If you are using Gemini Developer AI, set an API key environment variable. You can find a
+ * <p>export GOOGLE_GENAI_USE_VERTEXAI=true
+ *
+ * <p>1b. If you are using Gemini Developer API, set an API key environment variable. You can find a
  * list of available API keys here: https://aistudio.google.com/app/apikey
  *
  * <p>export GOOGLE_API_KEY=YOUR_API_KEY
  *
  * <p>2. Compile the java package and run the sample code.
  *
- * <p>mvn clean compile exec:java
- * -Dexec.mainClass="com.google.genai.examples.LiveTextToTextGenerationAsync"
+ * <p>mvn clean compile
+ *
+ * <p>mvn exec:java -Dexec.mainClass="com.google.genai.examples.LiveTextToTextGenerationAsync"
+ * -Dexec.args="YOUR_MODEL_ID"
  */
 package com.google.genai.examples;
 
-import com.google.common.collect.ImmutableList;
+import com.google.genai.AsyncSession;
 import com.google.genai.Client;
 import com.google.genai.types.Content;
-import com.google.genai.types.HttpOptions;
 import com.google.genai.types.LiveConnectConfig;
 import com.google.genai.types.LiveSendClientContentParameters;
 import com.google.genai.types.LiveServerContent;
 import com.google.genai.types.LiveServerMessage;
+import com.google.genai.types.Modality;
 import com.google.genai.types.Part;
-import java.io.IOException;
 import java.util.concurrent.CompletableFuture;
-import org.apache.http.HttpException;
 
-/** Example of using the live module to send and receive messages asynchronously. */
-public class LiveTextToTextGenerationAsync {
+/** Example of using the live module to send and receive text messages asynchronously. */
+public final class LiveTextToTextGenerationAsync {
 
-  public static void main(String[] args) throws IOException, HttpException {
-    // Instantiates the client.
-    Client client =
-        Client.builder().httpOptions(HttpOptions.builder().apiVersion("v1alpha").build()).build();
+  public static void main(String[] args) {
+    // Instantiate the client. The client by default uses the Gemini Developer API. It gets the API
+    // key from the environment variable `GOOGLE_API_KEY`. Vertex AI API can be used by setting the
+    // environment variables `GOOGLE_CLOUD_LOCATION` and `GOOGLE_CLOUD_PROJECT`, as well as setting
+    // `GOOGLE_GENAI_USE_VERTEXAI` to "true".
+    //
+    // Note: Some services are only available in a specific API backend (Gemini or Vertex), you will
+    // get a `UnsupportedOperationException` if you try to use a service that is not available in
+    // the backend you are using.
+    Client client = new Client();
+
+    if (client.vertexAI()) {
+      System.out.println("Using Vertex AI");
+    } else {
+      System.out.println("Using Gemini Developer API");
+    }
+
+    final String modelId;
+    if (args.length != 0) {
+      modelId = args[0];
+    } else if (client.vertexAI()) {
+      modelId = Constants.GEMINI_LIVE_MODEL_NAME;
+    } else {
+      modelId = Constants.GEMINI_LIVE_MODEL_NAME_PREVIEW;
+    }
 
     LiveConnectConfig config =
-        LiveConnectConfig.builder().responseModalities(ImmutableList.of("TEXT")).build();
+        LiveConnectConfig.builder().responseModalities(Modality.Known.TEXT).build();
 
     CompletableFuture<Void> allDone = new CompletableFuture<>();
 
-    client
-        .async
-        .live
-        .connect("gemini-2.0-flash-exp", config)
+    CompletableFuture<AsyncSession> futureSession = client.async.live.connect(modelId, config);
+
+    futureSession
         .thenCompose(
             session -> {
               String inputText = "Write a short poem about a cat.";
+              System.out.println("Connecting to live session...");
+              System.out.println(session.sessionId());
               System.out.println("\n**Input**\n" + inputText);
 
               return session
@@ -82,38 +106,40 @@ public class LiveTextToTextGenerationAsync {
                         // Receive messages from the live session.
                         return session.receive(message -> printLiveServerMessage(message, allDone));
                       })
+                  // Wait for the allDone future to complete, which is signaled in
+                  // printLiveServerMessage when the server is done sending messages.
                   .thenCompose(unused -> allDone)
+                  // Close the session.
                   .thenCompose(unused -> session.close());
-            });
+            })
+        .join();
   }
 
+  /** Wraps client message text. */
   public static LiveSendClientContentParameters clientContentFromText(String text) {
     return LiveSendClientContentParameters.builder()
         .turnComplete(true)
-        .turns(
-            ImmutableList.of(
-                Content.builder()
-                    .parts(ImmutableList.of(Part.builder().text(text).build()))
-                    .build()))
+        .turns(Content.fromParts(Part.fromText(text)))
         .build();
   }
 
   public static void printLiveServerMessage(
       LiveServerMessage message, CompletableFuture<Void> allDone) {
-    if (message.serverContent().isPresent()) {
-      LiveServerContent content = message.serverContent().get();
-      if (content.modelTurn().isPresent()) {
-        Content modelTurn = content.modelTurn().get();
-        for (Part part : modelTurn.parts().orElse(ImmutableList.of())) {
-          if (part.text().isPresent()) {
-            System.out.print(part.text().get());
-          }
-        }
-      }
-      if (content.turnComplete().orElse(false)) {
-        System.out.println();
-        allDone.complete(null);
-      }
+    // Extract and print text from the model.
+    message
+        .serverContent()
+        .flatMap(LiveServerContent::modelTurn)
+        .flatMap(Content::parts)
+        .ifPresent(parts -> parts.forEach(part -> part.text().ifPresent(System.out::print)));
+
+    // Check if the server's turn is complete and signal the allDone future if so.
+    if (message.serverContent().flatMap(LiveServerContent::turnComplete).orElse(false)) {
+      System.out.println("\n**End of turn, full message: **\n");
+      System.out.println(message);
+      System.out.println();
+      allDone.complete(null);
     }
   }
+
+  private LiveTextToTextGenerationAsync() {}
 }

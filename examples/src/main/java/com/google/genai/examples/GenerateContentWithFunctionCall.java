@@ -26,7 +26,9 @@
  *
  * <p>export GOOGLE_CLOUD_LOCATION=YOUR_LOCATION
  *
- * <p>1b. If you are using Gemini Developer AI, set an API key environment variable. You can find a
+ * <p>export GOOGLE_GENAI_USE_VERTEXAI=true
+ *
+ * <p>1b. If you are using Gemini Developer API, set an API key environment variable. You can find a
  * list of available API keys here: https://aistudio.google.com/app/apikey
  *
  * <p>export GOOGLE_API_KEY=YOUR_API_KEY
@@ -36,50 +38,90 @@
  * <p>mvn clean compile
  *
  * <p>mvn exec:java -Dexec.mainClass="com.google.genai.examples.GenerateContentWithFunctionCall"
+ * -Dexec.args="YOUR_MODEL_ID"
  */
 package com.google.genai.examples;
 
-import com.google.common.collect.ImmutableMap;
 import com.google.genai.Client;
-import com.google.genai.types.FunctionDeclaration;
 import com.google.genai.types.GenerateContentConfig;
 import com.google.genai.types.GenerateContentResponse;
-import com.google.genai.types.Schema;
-import java.io.IOException;
-import org.apache.http.HttpException;
+import com.google.genai.types.Tool;
+import java.lang.reflect.Method;
+import java.util.List;
+import java.util.ArrayList;
 
 /** An example of using the Unified Gen AI Java SDK to generate content with function calling. */
-public class GenerateContentWithFunctionCall {
-  public static void main(String[] args) throws IOException, HttpException {
-    // Instantiate the client using Gemini Developer API.
+public final class GenerateContentWithFunctionCall {
+  /** A callable function to get the weather. */
+  public static String getCurrentWeather(String location, String unit) {
+    return "The weather in " + location + " is " + "very nice.";
+  }
+
+  /** A callable function to divide two integers. */
+  public static Integer divideTwoIntegers(int numerator, int denominator) {
+    return numerator / denominator;
+  }
+
+  public static Integer sumInts(List<Integer> items) {
+    int sum = 0;
+    for (Integer item : items) {
+      sum += item;
+    }
+    return sum;
+  }
+
+  public static void main(String[] args) throws NoSuchMethodException {
+    final String modelId;
+    if (args.length != 0) {
+      modelId = args[0];
+    } else {
+      modelId = Constants.GEMINI_MODEL_NAME;
+    }
+
+    // Instantiate the client. The client by default uses the Gemini Developer API. It gets the API
+    // key from the environment variable `GOOGLE_API_KEY`. Vertex AI API can be used by setting the
+    // environment variables `GOOGLE_CLOUD_LOCATION` and `GOOGLE_CLOUD_PROJECT`, as well as setting
+    // `GOOGLE_GENAI_USE_VERTEXAI` to "true".
+    //
+    // Note: Some services are only available in a specific API backend (Gemini or Vertex), you will
+    // get a `UnsupportedOperationException` if you try to use a service that is not available in
+    // the backend you are using.
     Client client = new Client();
 
-    FunctionDeclaration functionDeclaration =
-        FunctionDeclaration.builder()
-            .name("get_current_weather")
-            .parameters(
-                Schema.builder()
-                    .type("object")
-                    .properties(
-                        ImmutableMap.of(
-                            "location",
-                            Schema.builder()
-                                .type("string")
-                                .description("The location to get the weather for.")
-                                .build()))
-                    .build())
-            .build();
+    if (client.vertexAI()) {
+      System.out.println("Using Vertex AI");
+    } else {
+      System.out.println("Using Gemini Developer API");
+    }
 
+    // Load the two methods as reflected Method objects so that they can be automatically executed
+    // on the client side.
+    Method method1 =
+        GenerateContentWithFunctionCall.class.getMethod(
+            "getCurrentWeather", String.class, String.class);
+    Method method2 =
+        GenerateContentWithFunctionCall.class.getMethod("divideTwoIntegers", int.class, int.class);
+
+    Method method3 = GenerateContentWithFunctionCall.class.getMethod("sumInts", List.class);
+
+    // Add the two methods as callable functions to the list of tools.
     GenerateContentConfig config =
-        GenerateContentConfig.fromJson(
-            String.format(
-                "{\"tools\":[{\"functionDeclarations\":[%s]}]}", functionDeclaration.toJson()));
+        GenerateContentConfig.builder()
+            .tools(Tool.builder().functions(method1, method2, method3))
+            .build();
 
     GenerateContentResponse response =
         client.models.generateContent(
-            "gemini-2.0-flash-001", "What is the weather in Vancouver?", config);
+            modelId,
+            "What is the weather in Vancouver? And can you divide 10 by 0? And can you sum the"
+                + " integers 1, 2, 3, 4, and 5?",
+            config);
 
-    // Gets the function calls from the response by the quick accessor method `functionCalls()`.
-    System.out.println("Response: " + response.functionCalls());
+    System.out.println("The response is: " + response.text());
+    System.out.println(
+        "The automatic function calling history is: "
+            + response.automaticFunctionCallingHistory().get());
   }
+
+  private GenerateContentWithFunctionCall() {}
 }

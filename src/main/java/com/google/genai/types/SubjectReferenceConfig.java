@@ -22,6 +22,7 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.google.auto.value.AutoValue;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.genai.JsonSerializable;
 import java.util.Optional;
 
@@ -31,13 +32,14 @@ import java.util.Optional;
 public abstract class SubjectReferenceConfig extends JsonSerializable {
   /** The subject type of a subject reference image. */
   @JsonProperty("subjectType")
-  public abstract Optional<String> subjectType();
+  public abstract Optional<SubjectReferenceType> subjectType();
 
   /** Subject description for the image. */
   @JsonProperty("subjectDescription")
   public abstract Optional<String> subjectDescription();
 
   /** Instantiates a builder for SubjectReferenceConfig. */
+  @ExcludeFromGeneratedCoverageReport
   public static Builder builder() {
     return new AutoValue_SubjectReferenceConfig.Builder();
   }
@@ -54,16 +56,67 @@ public abstract class SubjectReferenceConfig extends JsonSerializable {
       return new AutoValue_SubjectReferenceConfig.Builder();
     }
 
+    /**
+     * Setter for subjectType.
+     *
+     * <p>subjectType: The subject type of a subject reference image.
+     */
     @JsonProperty("subjectType")
-    public abstract Builder subjectType(String subjectType);
+    public abstract Builder subjectType(SubjectReferenceType subjectType);
 
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder subjectType(Optional<SubjectReferenceType> subjectType);
+
+    /** Clears the value of subjectType field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearSubjectType() {
+      return subjectType(Optional.empty());
+    }
+
+    /**
+     * Setter for subjectType given a known enum.
+     *
+     * <p>subjectType: The subject type of a subject reference image.
+     */
+    @CanIgnoreReturnValue
+    public Builder subjectType(SubjectReferenceType.Known knownType) {
+      return subjectType(new SubjectReferenceType(knownType));
+    }
+
+    /**
+     * Setter for subjectType given a string.
+     *
+     * <p>subjectType: The subject type of a subject reference image.
+     */
+    @CanIgnoreReturnValue
+    public Builder subjectType(String subjectType) {
+      return subjectType(new SubjectReferenceType(subjectType));
+    }
+
+    /**
+     * Setter for subjectDescription.
+     *
+     * <p>subjectDescription: Subject description for the image.
+     */
     @JsonProperty("subjectDescription")
     public abstract Builder subjectDescription(String subjectDescription);
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder subjectDescription(Optional<String> subjectDescription);
+
+    /** Clears the value of subjectDescription field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearSubjectDescription() {
+      return subjectDescription(Optional.empty());
+    }
 
     public abstract SubjectReferenceConfig build();
   }
 
   /** Deserializes a JSON string to a SubjectReferenceConfig object. */
+  @ExcludeFromGeneratedCoverageReport
   public static SubjectReferenceConfig fromJson(String jsonString) {
     return JsonSerializable.fromJsonString(jsonString, SubjectReferenceConfig.class);
   }

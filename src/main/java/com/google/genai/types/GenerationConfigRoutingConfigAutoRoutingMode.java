@@ -22,21 +22,24 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.google.auto.value.AutoValue;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.genai.JsonSerializable;
 import java.util.Optional;
 
 /**
- * When automated routing is specified, the routing will be determined by the pretrained routing
- * model and customer provided model routing preference.
+ * The configuration for automated routing. When automated routing is specified, the routing will be
+ * determined by the pretrained routing model and customer provided model routing preference. This
+ * data type is not supported in Gemini API.
  */
 @AutoValue
 @JsonDeserialize(builder = GenerationConfigRoutingConfigAutoRoutingMode.Builder.class)
 public abstract class GenerationConfigRoutingConfigAutoRoutingMode extends JsonSerializable {
   /** The model routing preference. */
   @JsonProperty("modelRoutingPreference")
-  public abstract Optional<String> modelRoutingPreference();
+  public abstract Optional<ModelRoutingPreference> modelRoutingPreference();
 
   /** Instantiates a builder for GenerationConfigRoutingConfigAutoRoutingMode. */
+  @ExcludeFromGeneratedCoverageReport
   public static Builder builder() {
     return new AutoValue_GenerationConfigRoutingConfigAutoRoutingMode.Builder();
   }
@@ -56,13 +59,50 @@ public abstract class GenerationConfigRoutingConfigAutoRoutingMode extends JsonS
       return new AutoValue_GenerationConfigRoutingConfigAutoRoutingMode.Builder();
     }
 
+    /**
+     * Setter for modelRoutingPreference.
+     *
+     * <p>modelRoutingPreference: The model routing preference.
+     */
     @JsonProperty("modelRoutingPreference")
-    public abstract Builder modelRoutingPreference(String modelRoutingPreference);
+    public abstract Builder modelRoutingPreference(ModelRoutingPreference modelRoutingPreference);
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder modelRoutingPreference(
+        Optional<ModelRoutingPreference> modelRoutingPreference);
+
+    /** Clears the value of modelRoutingPreference field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearModelRoutingPreference() {
+      return modelRoutingPreference(Optional.empty());
+    }
+
+    /**
+     * Setter for modelRoutingPreference given a known enum.
+     *
+     * <p>modelRoutingPreference: The model routing preference.
+     */
+    @CanIgnoreReturnValue
+    public Builder modelRoutingPreference(ModelRoutingPreference.Known knownType) {
+      return modelRoutingPreference(new ModelRoutingPreference(knownType));
+    }
+
+    /**
+     * Setter for modelRoutingPreference given a string.
+     *
+     * <p>modelRoutingPreference: The model routing preference.
+     */
+    @CanIgnoreReturnValue
+    public Builder modelRoutingPreference(String modelRoutingPreference) {
+      return modelRoutingPreference(new ModelRoutingPreference(modelRoutingPreference));
+    }
 
     public abstract GenerationConfigRoutingConfigAutoRoutingMode build();
   }
 
   /** Deserializes a JSON string to a GenerationConfigRoutingConfigAutoRoutingMode object. */
+  @ExcludeFromGeneratedCoverageReport
   public static GenerationConfigRoutingConfigAutoRoutingMode fromJson(String jsonString) {
     return JsonSerializable.fromJsonString(
         jsonString, GenerationConfigRoutingConfigAutoRoutingMode.class);

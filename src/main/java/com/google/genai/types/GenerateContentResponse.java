@@ -18,12 +18,18 @@
 
 package com.google.genai.types;
 
+import static com.google.common.collect.ImmutableList.toImmutableList;
+
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import com.google.api.core.InternalApi;
 import com.google.auto.value.AutoValue;
 import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableSet;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.genai.JsonSerializable;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -36,17 +42,21 @@ import org.jspecify.annotations.Nullable;
 @AutoValue
 @JsonDeserialize(builder = GenerateContentResponse.Builder.class)
 public abstract class GenerateContentResponse extends JsonSerializable {
+  /** Used to retain the full HTTP response. */
+  @JsonProperty("sdkHttpResponse")
+  public abstract Optional<HttpResponse> sdkHttpResponse();
+
   /** Response variations returned by the model. */
   @JsonProperty("candidates")
   public abstract Optional<List<Candidate>> candidates();
 
   /** Timestamp when the request is made to the server. */
   @JsonProperty("createTime")
-  public abstract Optional<String> createTime();
+  public abstract Optional<Instant> createTime();
 
-  /** Identifier for each response. */
-  @JsonProperty("responseId")
-  public abstract Optional<String> responseId();
+  /** The history of automatic function calling. */
+  @JsonProperty("automaticFunctionCallingHistory")
+  public abstract Optional<List<Content>> automaticFunctionCallingHistory();
 
   /** Output only. The model version used to generate the response. */
   @JsonProperty("modelVersion")
@@ -59,11 +69,24 @@ public abstract class GenerateContentResponse extends JsonSerializable {
   @JsonProperty("promptFeedback")
   public abstract Optional<GenerateContentResponsePromptFeedback> promptFeedback();
 
+  /**
+   * Output only. response_id is used to identify each response. It is the encoding of the event_id.
+   */
+  @JsonProperty("responseId")
+  public abstract Optional<String> responseId();
+
   /** Usage metadata about the response(s). */
   @JsonProperty("usageMetadata")
   public abstract Optional<GenerateContentResponseUsageMetadata> usageMetadata();
 
+  /**
+   * Output only. The current model status of this model. This field is not supported in Vertex AI.
+   */
+  @JsonProperty("modelStatus")
+  public abstract Optional<ModelStatus> modelStatus();
+
   /** Instantiates a builder for GenerateContentResponse. */
+  @ExcludeFromGeneratedCoverageReport
   public static Builder builder() {
     return new AutoValue_GenerateContentResponse.Builder();
   }
@@ -80,43 +103,287 @@ public abstract class GenerateContentResponse extends JsonSerializable {
       return new AutoValue_GenerateContentResponse.Builder();
     }
 
+    /**
+     * Setter for sdkHttpResponse.
+     *
+     * <p>sdkHttpResponse: Used to retain the full HTTP response.
+     */
+    @JsonProperty("sdkHttpResponse")
+    public abstract Builder sdkHttpResponse(HttpResponse sdkHttpResponse);
+
+    /**
+     * Setter for sdkHttpResponse builder.
+     *
+     * <p>sdkHttpResponse: Used to retain the full HTTP response.
+     */
+    @CanIgnoreReturnValue
+    public Builder sdkHttpResponse(HttpResponse.Builder sdkHttpResponseBuilder) {
+      return sdkHttpResponse(sdkHttpResponseBuilder.build());
+    }
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder sdkHttpResponse(Optional<HttpResponse> sdkHttpResponse);
+
+    /** Clears the value of sdkHttpResponse field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearSdkHttpResponse() {
+      return sdkHttpResponse(Optional.empty());
+    }
+
+    /**
+     * Setter for candidates.
+     *
+     * <p>candidates: Response variations returned by the model.
+     */
     @JsonProperty("candidates")
     public abstract Builder candidates(List<Candidate> candidates);
 
+    /**
+     * Setter for candidates.
+     *
+     * <p>candidates: Response variations returned by the model.
+     */
+    @CanIgnoreReturnValue
+    public Builder candidates(Candidate... candidates) {
+      return candidates(Arrays.asList(candidates));
+    }
+
+    /**
+     * Setter for candidates builder.
+     *
+     * <p>candidates: Response variations returned by the model.
+     */
+    @CanIgnoreReturnValue
+    public Builder candidates(Candidate.Builder... candidatesBuilders) {
+      return candidates(
+          Arrays.asList(candidatesBuilders).stream()
+              .map(Candidate.Builder::build)
+              .collect(toImmutableList()));
+    }
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder candidates(Optional<List<Candidate>> candidates);
+
+    /** Clears the value of candidates field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearCandidates() {
+      return candidates(Optional.empty());
+    }
+
+    /**
+     * Setter for createTime.
+     *
+     * <p>createTime: Timestamp when the request is made to the server.
+     */
     @JsonProperty("createTime")
-    public abstract Builder createTime(String createTime);
+    public abstract Builder createTime(Instant createTime);
 
-    @JsonProperty("responseId")
-    public abstract Builder responseId(String responseId);
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder createTime(Optional<Instant> createTime);
 
+    /** Clears the value of createTime field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearCreateTime() {
+      return createTime(Optional.empty());
+    }
+
+    /**
+     * Setter for automaticFunctionCallingHistory.
+     *
+     * <p>automaticFunctionCallingHistory: The history of automatic function calling.
+     */
+    @JsonProperty("automaticFunctionCallingHistory")
+    public abstract Builder automaticFunctionCallingHistory(
+        List<Content> automaticFunctionCallingHistory);
+
+    /**
+     * Setter for automaticFunctionCallingHistory.
+     *
+     * <p>automaticFunctionCallingHistory: The history of automatic function calling.
+     */
+    @CanIgnoreReturnValue
+    public Builder automaticFunctionCallingHistory(Content... automaticFunctionCallingHistory) {
+      return automaticFunctionCallingHistory(Arrays.asList(automaticFunctionCallingHistory));
+    }
+
+    /**
+     * Setter for automaticFunctionCallingHistory builder.
+     *
+     * <p>automaticFunctionCallingHistory: The history of automatic function calling.
+     */
+    @CanIgnoreReturnValue
+    public Builder automaticFunctionCallingHistory(
+        Content.Builder... automaticFunctionCallingHistoryBuilders) {
+      return automaticFunctionCallingHistory(
+          Arrays.asList(automaticFunctionCallingHistoryBuilders).stream()
+              .map(Content.Builder::build)
+              .collect(toImmutableList()));
+    }
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder automaticFunctionCallingHistory(
+        Optional<List<Content>> automaticFunctionCallingHistory);
+
+    /** Clears the value of automaticFunctionCallingHistory field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearAutomaticFunctionCallingHistory() {
+      return automaticFunctionCallingHistory(Optional.empty());
+    }
+
+    /**
+     * Setter for modelVersion.
+     *
+     * <p>modelVersion: Output only. The model version used to generate the response.
+     */
     @JsonProperty("modelVersion")
     public abstract Builder modelVersion(String modelVersion);
 
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder modelVersion(Optional<String> modelVersion);
+
+    /** Clears the value of modelVersion field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearModelVersion() {
+      return modelVersion(Optional.empty());
+    }
+
+    /**
+     * Setter for promptFeedback.
+     *
+     * <p>promptFeedback: Output only. Content filter results for a prompt sent in the request.
+     * Note: Sent only in the first stream chunk. Only happens when no candidates were generated due
+     * to content violations.
+     */
     @JsonProperty("promptFeedback")
     public abstract Builder promptFeedback(GenerateContentResponsePromptFeedback promptFeedback);
 
+    /**
+     * Setter for promptFeedback builder.
+     *
+     * <p>promptFeedback: Output only. Content filter results for a prompt sent in the request.
+     * Note: Sent only in the first stream chunk. Only happens when no candidates were generated due
+     * to content violations.
+     */
+    @CanIgnoreReturnValue
+    public Builder promptFeedback(
+        GenerateContentResponsePromptFeedback.Builder promptFeedbackBuilder) {
+      return promptFeedback(promptFeedbackBuilder.build());
+    }
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder promptFeedback(Optional<GenerateContentResponsePromptFeedback> promptFeedback);
+
+    /** Clears the value of promptFeedback field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearPromptFeedback() {
+      return promptFeedback(Optional.empty());
+    }
+
+    /**
+     * Setter for responseId.
+     *
+     * <p>responseId: Output only. response_id is used to identify each response. It is the encoding
+     * of the event_id.
+     */
+    @JsonProperty("responseId")
+    public abstract Builder responseId(String responseId);
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder responseId(Optional<String> responseId);
+
+    /** Clears the value of responseId field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearResponseId() {
+      return responseId(Optional.empty());
+    }
+
+    /**
+     * Setter for usageMetadata.
+     *
+     * <p>usageMetadata: Usage metadata about the response(s).
+     */
     @JsonProperty("usageMetadata")
     public abstract Builder usageMetadata(GenerateContentResponseUsageMetadata usageMetadata);
+
+    /**
+     * Setter for usageMetadata builder.
+     *
+     * <p>usageMetadata: Usage metadata about the response(s).
+     */
+    @CanIgnoreReturnValue
+    public Builder usageMetadata(
+        GenerateContentResponseUsageMetadata.Builder usageMetadataBuilder) {
+      return usageMetadata(usageMetadataBuilder.build());
+    }
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder usageMetadata(Optional<GenerateContentResponseUsageMetadata> usageMetadata);
+
+    /** Clears the value of usageMetadata field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearUsageMetadata() {
+      return usageMetadata(Optional.empty());
+    }
+
+    /**
+     * Setter for modelStatus.
+     *
+     * <p>modelStatus: Output only. The current model status of this model. This field is not
+     * supported in Vertex AI.
+     */
+    @JsonProperty("modelStatus")
+    public abstract Builder modelStatus(ModelStatus modelStatus);
+
+    /**
+     * Setter for modelStatus builder.
+     *
+     * <p>modelStatus: Output only. The current model status of this model. This field is not
+     * supported in Vertex AI.
+     */
+    @CanIgnoreReturnValue
+    public Builder modelStatus(ModelStatus.Builder modelStatusBuilder) {
+      return modelStatus(modelStatusBuilder.build());
+    }
+
+    @ExcludeFromGeneratedCoverageReport
+    abstract Builder modelStatus(Optional<ModelStatus> modelStatus);
+
+    /** Clears the value of modelStatus field. */
+    @ExcludeFromGeneratedCoverageReport
+    @CanIgnoreReturnValue
+    public Builder clearModelStatus() {
+      return modelStatus(Optional.empty());
+    }
 
     public abstract GenerateContentResponse build();
   }
 
   /** Deserializes a JSON string to a GenerateContentResponse object. */
+  @ExcludeFromGeneratedCoverageReport
   public static GenerateContentResponse fromJson(String jsonString) {
     return JsonSerializable.fromJsonString(jsonString, GenerateContentResponse.class);
   }
 
   private static final Logger logger = Logger.getLogger(GenerateContentResponse.class.getName());
 
-  private static final ImmutableList<String> EXPECTED_FINISH_REASONS =
-      ImmutableList.of("FINISH_REASON_UNSPECIFIED", "STOP", "MAX_TOKENS", "");
+  private static final ImmutableSet<FinishReason.Known> EXPECTED_FINISH_REASONS =
+      ImmutableSet.of(
+          FinishReason.Known.FINISH_REASON_UNSPECIFIED,
+          FinishReason.Known.STOP,
+          FinishReason.Known.MAX_TOKENS);
 
   /**
    * Returns the list of parts in the first candidate of the response.
    *
    * <p>Returns null if there is no candidate or no content in the first candidate
-   *
-   * @throws IllegalArgumentException if the response finishes unexpectedly.
    */
   public @Nullable ImmutableList<Part> parts() {
     checkFinishReason();
@@ -139,54 +406,9 @@ public abstract class GenerateContentResponse extends JsonSerializable {
    *
    * <p>Returns null if there is no candidate, no content in the first candidate, or no parts in the
    * content.
-   *
-   * @throws IllegalArgumentException if the response has non-text parts or finishes unexpectedly.
    */
   public @Nullable String text() {
-    ImmutableList<Part> parts = parts();
-    if (parts == null || parts.isEmpty()) {
-      return null;
-    }
-
-    String text = "";
-    ArrayList<String> nonTextParts = new ArrayList<>();
-    for (Part part : parts) {
-      if (part.inlineData().isPresent()) {
-        nonTextParts.add("inlineData");
-      }
-      if (part.codeExecutionResult().isPresent()) {
-        nonTextParts.add("codeExecutionResult");
-      }
-      if (part.executableCode().isPresent()) {
-        nonTextParts.add("executableCode");
-      }
-      if (part.fileData().isPresent()) {
-        nonTextParts.add("fileData");
-      }
-      if (part.functionCall().isPresent()) {
-        nonTextParts.add("functionCall");
-      }
-      if (part.functionResponse().isPresent()) {
-        nonTextParts.add("functionResponse");
-      }
-      if (part.videoMetadata().isPresent()) {
-        nonTextParts.add("videoMetadata");
-      }
-      if (part.thought().orElse(false)) {
-        continue;
-      }
-      text += part.text().orElse("");
-    }
-
-    if (!nonTextParts.isEmpty()) {
-      logger.warning(
-          String.format(
-              "There are non-text parts %s in the response, returning concatenation of all text"
-                  + " parts. Please refer to the non text parts for a full response from model.",
-              String.join(", ", nonTextParts)));
-    }
-
-    return text;
+    return Content.aggregateTextFromParts(parts());
   }
 
   /**
@@ -251,7 +473,8 @@ public abstract class GenerateContentResponse extends JsonSerializable {
   }
 
   /** Gets the finish reason in a GenerateContentResponse. */
-  private String finishReason() {
+  @SuppressWarnings("NotPresentToEmptyOptional")
+  public FinishReason finishReason() {
     List<Candidate> candidates = candidates().orElse(Arrays.asList(Candidate.builder().build()));
     if (candidates.size() > 1) {
       logger.warning(
@@ -259,13 +482,18 @@ public abstract class GenerateContentResponse extends JsonSerializable {
               "This response has %d candidates, will only use the first candidate",
               candidates.size()));
     }
-    return candidates.get(0).finishReason().orElse("");
+    Optional<FinishReason> finishReason = candidates.get(0).finishReason();
+    if (!finishReason.isPresent()) {
+      return new FinishReason(FinishReason.Known.FINISH_REASON_UNSPECIFIED);
+    }
+    return finishReason.get();
   }
 
   /** Throws an exception if the response finishes unexpectedly. */
-  private void checkFinishReason() {
-    String finishReason = finishReason();
-    if (!EXPECTED_FINISH_REASONS.contains(finishReason)) {
+  @InternalApi
+  public void checkFinishReason() {
+    FinishReason finishReason = this.finishReason();
+    if (!EXPECTED_FINISH_REASONS.contains(finishReason.knownEnum())) {
       throw new IllegalArgumentException(
           String.format("The response finished unexpectedly with reason %s.", finishReason));
     }
